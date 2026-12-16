@@ -10,9 +10,9 @@ Team plugin marketplace for Claude Code.
 
 **You need:** Claude desktop app (Code tab) on Windows, access to the Git repo hosting this marketplace, and System Customizer (or System Administrator) in the Power Apps environment you'll translate.
 
-1. In Claude Code, add the marketplace (use your repo's URL or `owner/repo` for GitHub):
+1. In Claude Code, add the marketplace (GitHub repo `Abdullah-Magdy-Muhammed/claude-plugins`):
    ```
-   /plugin marketplace add <org>/<repo>
+   /plugin marketplace add Abdullah-Magdy-Muhammed/claude-plugins
    ```
 2. Install the plugin:
    ```
