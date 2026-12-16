@@ -19,7 +19,8 @@ Check quickly, and tell the user what is missing instead of failing later:
 ## 0. Ask up front (one message, only what is missing)
 - Environment and solution name (display name as shown in Solutions).
 - Target language LCID(s). Common: 1025 Arabic, 1036 French, 1031 German, 3082 Spanish, 1055 Turkish, 1065 Persian, 1056 Urdu. Source is the base language, usually 1033.
-- Translate only empty cells (default) or also review/overwrite existing ones (`-All`).
+- Scope: only empty cells (default), everything (`-All`), **only specific words** (`-Words`), or **only specific tables** (`-Entity`).
+- Any word the user dictates ("Case = طلب") is an **override**: it beats the glossary for this run. Priority: user's words in chat → glossary.md → your own judgment.
 
 The target language must be enabled in the environment (Power Platform admin center → Environment → Settings → Product → Languages). If the export has no column for the target LCID, stop and tell the user to enable it.
 
@@ -42,6 +43,13 @@ Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser sk
 ```
 `pending.json` = array of `{ id, context{Entity name, Object Column Name, ...}, source, current }`.
 
+**Specific words only** (e.g. "change every label that says Case to طلب", or "translate just Work Order and Booking"):
+```powershell
+& "<skill>\scripts\extract.ps1" -ZipPath in.zip -Target 1025 -Words 'Case','Work Order' -OutFile pending.json
+```
+Matches whole words, any case, inside longer labels too ("Case Priority Level"); includes labels that already have a translation, so they can be corrected. Rewrite each matched label so the dictated term is used and the rest reads naturally; show the user the list (source → old → new) before applying.
+**Specific tables only:** `-Entity 'Work Order','msdyn_workorder'` (value as it appears in the Entity name column; combine with `-Words` or `-All`).
+
 ## 3. Translate (Claude does this itself - no API key needed)
 Read `glossary.md` (next to this file) and follow it strictly. Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Rules:
 - Use `context` to pick wording: `Entity name` tells the table/component; `Object Column Name` = `displayname`/`name` → short UI label (title-like, no trailing period); `description` → full sentence; Display Strings → UI messages.
@@ -58,14 +66,19 @@ Then write `review.csv` (id, entity, column, source, translation) so a native sp
 ```powershell
 & "<skill>\scripts\apply.ps1" -ZipPath in.zip -Translations translations.json -Target 1025 -OutZip CrmTranslations_<Solution>_1025.zip
 ```
-Re-run `extract.ps1` on the output zip: "To translate: 0" confirms every item landed.
+By default the output keeps **only the rows translated in this run** (header rows stay). Dataverse leaves every row not in the file unchanged, and the small file imports in seconds instead of timing out. Use `-Full` only if the user explicitly wants the complete file (e.g. to keep as a backup).
+Check: `extract.ps1 -ZipPath <out> -Target 1025 -All` lists exactly the rows you translated, each with its new text.
 
 ## 5. Import and publish (changes the environment - confirm first)
 Ask the user before importing: "Import translations for <solution> into <environment> and publish all customizations?"
 1. Solutions → row **⋮** → **Translations** → **Import translations**.
-2. In the dialog, upload the output zip with `mcp__Claude_Browser__file_upload` on the file input (find it with `find` "file" / read_page), then **Import**. Wait for the success message (imports run as a background job; check again after ~30-60 s).
-3. Open the solution → command bar **Publish all customizations**. Wait for it to finish.
-4. Tell the user how to verify: switch their personal language (Settings → Personalization → Languages → User Interface Language) to the target language and open the app.
+2. In the dialog, upload the output zip with `mcp__Claude_Browser__file_upload` on the file input (find it with `find` "file" / read_page), then click **Import**.
+3. **Don't sit on the import page waiting** - that is what times out. After clicking Import, poll with short calls only (`computer` wait ≤10 s, then `find` "success" / "error" / "imported"), at most ~6 times. If the page is still busy or a tool call times out, **do not click Import again** (a second import queues behind the first). Instead check progress in a **new tab** (`tabs_create` + `navigate`) with this read-only URL, using the environment URL (make.powerapps.com → ⚙ → Session details → Instance url):
+   `https://<org>.crm<N>.dynamics.com/api/data/v9.2/importjobs?$select=name,solutionname,progress,startedon,completedon&$orderby=createdon desc&$top=3`
+   `progress` 100 with a `completedon` = done. Read it with `get_page_text`; re-check every ~30 s.
+4. If the import keeps timing out even with the trimmed file, split `translations.json` into parts of ~500 items, run apply.ps1 once per part, and import the parts one after another (each only after the previous finished).
+5. Publish: open the solution → **Publish all customizations**, or with Power Platform CLI if installed (no browser wait): `pac solution publish --environment <environment url> --async`. Publishing can take minutes on big environments; poll the same way, never re-click.
+6. Tell the user how to verify: switch their personal language (Settings → Personalization → Languages → User Interface Language) to the target language and open the app.
 
 ## Report back
 Counts (translated / skipped existing / left as-is and why), the output zip path, the review.csv path, and anything this file can't cover:
@@ -75,3 +88,4 @@ Counts (translated / skipped existing / left as-is and why), the output zip path
 - "Sheet has no 1025 column": language not enabled, or export made before enabling it → enable, re-export.
 - Import error "file is not valid": make sure the zip was produced by apply.ps1 from an unmodified export of the same solution and that it contains `[Content_Types].xml` and `CrmTranslations.xml` at the root.
 - Labels didn't change after import: publish all customizations, then hard-refresh the app (Ctrl+F5).
+- Import "timed out" in the browser: the job usually keeps running on the server. Check the importjobs URL above before retrying; import a trimmed (default) file, or split it (step 5.4).
