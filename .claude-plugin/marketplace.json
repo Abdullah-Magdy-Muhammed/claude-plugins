@@ -1,0 +1,18 @@
+{
+  "name": "linkdev-plugins",
+  "owner": {
+    "name": "Link Development"
+  },
+  "metadata": {
+    "description": "Team Claude Code plugins for Power Platform / Dynamics 365 work."
+  },
+  "plugins": [
+    {
+      "name": "d365-translate",
+      "source": "./plugins/d365-translate",
+      "description": "Translate Dynamics 365 / Power Apps solution labels (e.g. to Arabic) end to end with Claude.",
+      "version": "1.0.0",
+      "category": "productivity"
+    }
+  ]
+}
