@@ -43,7 +43,7 @@ That's it. Claude exports, translates, imports and publishes, then shows a summa
 | Field | What to write | If you leave it empty |
 |---|---|---|
 | `Solution` | Name as shown in Power Apps → Solutions | Claude shows you a list to pick from |
-| `Environment` | Name from the environment picker | Uses the one currently open |
+| `Environment` | Name from the environment picker, or its URL ([how to find it](#finding-your-environment-name-and-url)) | Uses the one currently open |
 | `Language` | `Arabic`, `French`… or an LCID like `1025` | Arabic |
 | `Scope` | `new labels only` · `all labels` · `only my words` · `only tables: Work Order, Booking` | `new labels only` |
 | `My words` | One per line: `English = Translation` | Glossary + Claude's choice |
@@ -114,6 +114,26 @@ Terms file: C:\Users\<you>\Documents\client-a-terms.csv
 Auto-approve: all
 ```
 This means: translate every label that has no Arabic yet, use your words and your client's word list, then import and publish without asking.
+
+### Finding your environment name and URL
+
+For the `Environment:` line you can write any of these:
+
+| You can write | Example | Where to find it |
+|---|---|---|
+| **Environment name** (easiest) | `My Dev Environment` | make.powerapps.com → **Environment** picker at the top right |
+| **Maker portal URL** | `https://make.powerapps.com/environments/<environment-id>/home` | The browser address bar, after you pick the environment in Power Apps |
+| **Instance (org) URL** | `https://<org>.crm4.dynamics.com` | See below |
+
+**How Claude uses them:** it opens make.powerapps.com, picks the environment from the picker, and reads the environment ID from the address bar (`/environments/<environment-id>/...`). It goes straight to `/environments/<environment-id>/solutions`. You never have to type the ID yourself.
+
+**Instance (org) URL:** Claude needs this only to check import progress or to publish with `pac`, and it finds the URL itself. If you want to look it up:
+1. **Power Apps:** make.powerapps.com → pick the environment → ⚙ (top right) → **Session details** → copy **Instance url**.
+2. **Admin center:** admin.powerplatform.microsoft.com → **Manage → Environments** → click the environment → **Environment URL**.
+3. **Inside a model-driven app:** the address bar shows it, for example `https://<org>.crm4.dynamics.com/main.aspx?appid=...`.
+4. **Power Platform CLI:** `pac env list` lists every environment you can access, with its URL.
+
+The `crm` number depends on the region: `crm` (North America), `crm4` (Europe), `crm15` (UAE), and others. Use whatever your URL shows.
 
 ### Common recipes
 
