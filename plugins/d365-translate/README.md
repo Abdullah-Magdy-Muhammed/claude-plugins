@@ -5,7 +5,7 @@ Translate a Dynamics 365 / Power Apps (Dataverse) solution with Claude: **one me
 ```
 /d365-translate:translate
 Solution: Customer Service Core
-Environment: Link Development (default)
+Environment: My Dev Environment
 Language: Arabic
 Scope: new labels only
 My words:

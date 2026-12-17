@@ -1,10 +1,10 @@
 {
-  "name": "linkdev-plugins",
+  "name": "abdullah-magdy-plugins",
   "owner": {
-    "name": "Link Development"
+    "name": "Abdullah Magdy"
   },
   "metadata": {
-    "description": "Team Claude Code plugins for Power Platform / Dynamics 365 work."
+    "description": "Claude Code plugins for Power Platform / Dynamics 365 by Abdullah Magdy."
   },
   "plugins": [
     {

@@ -63,7 +63,7 @@ Matches whole words, any case, inside longer labels too ("Case Priority Level");
 Read `glossary.md` (next to this file) and follow it strictly. Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Rules:
 - Use `context` to pick wording: `Entity name` tells the table/component; `Object Column Name` = `displayname`/`name` → short UI label (title-like, no trailing period); `description` → full sentence; Display Strings → UI messages.
 - Keep placeholders and tokens exactly: `{0}`, `{1}`, `%s`, `&amp;`, line breaks, leading/trailing spaces that matter.
-- Don't translate: product/brand names, schema names (`new_xxx`, prefixes like `linkdev_`), GUIDs, codes, emails, URLs. Leave a label as-is if it is one of those.
+- Don't translate: product/brand names, schema names (`new_xxx`, prefixes like `abc_`), GUIDs, codes, emails, URLs. Leave a label as-is if it is one of those.
 - Keep labels about as short as the source (labels max 100 chars for displayname, Display Strings may be longer).
 - Same source text in the same context → same translation everywhere (consistency matters more than variety).
 - If a source string is clearly a typo/test value (e.g. "asdf"), still translate sensibly or copy it, and list it in the report.

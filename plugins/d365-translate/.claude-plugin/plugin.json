@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "description": "Translate Dynamics 365 / Power Apps (Dataverse) solution labels into Arabic or any language: export translations from make.powerapps.com, translate with Claude using a shared glossary, import and publish.",
   "author": {
-    "name": "Link Development"
+    "name": "Abdullah Magdy"
   },
   "keywords": ["dynamics-365", "power-apps", "dataverse", "translation", "localization", "arabic"]
 }

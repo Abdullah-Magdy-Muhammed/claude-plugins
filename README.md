@@ -1,6 +1,6 @@
-# Link Development – Claude Code plugins
+# Claude Code plugins by Abdullah Magdy
 
-Team plugin marketplace for Claude Code.
+Claude Code plugins for Dynamics 365 / Power Platform, by Abdullah Magdy.
 
 | Plugin | What it does |
 |---|---|
@@ -15,7 +15,7 @@ Copy this, fill in the lines, and send it to Claude:
 ```
 /d365-translate:translate
 Solution: Customer Service Core
-Environment: Link Development (default)
+Environment: My Dev Environment
 Language: Arabic
 Scope: new labels only
 My words:
@@ -83,24 +83,24 @@ Words that every project should use belong in the team glossary instead: [`gloss
 **Option A – Claude CLI:**
 ```
 /plugin marketplace add Abdullah-Magdy-Muhammed/claude-plugins
-/plugin install d365-translate@linkdev-plugins
+/plugin install d365-translate@abdullah-magdy-plugins
 ```
 
 **Option B – settings file** (works for the desktop app). Add to `%USERPROFILE%\.claude\settings.json`, inside the outer `{ }`:
 ```json
 "extraKnownMarketplaces": {
-  "linkdev-plugins": {
+  "abdullah-magdy-plugins": {
     "source": { "source": "github", "repo": "Abdullah-Magdy-Muhammed/claude-plugins" }
   }
 },
 "enabledPlugins": {
-  "d365-translate@linkdev-plugins": true
+  "d365-translate@abdullah-magdy-plugins": true
 }
 ```
 
 Then start a **new session**. Check: ask Claude *"Which skill would you use to translate a Power Apps solution?"* – it should name **d365-translate**.
 
-**Updates:** start a new session. If you still get the old version: `/plugin marketplace update linkdev-plugins`.
+**Updates:** start a new session. If you still get the old version: `/plugin marketplace update abdullah-magdy-plugins`.
 
 ## Troubleshooting
 
@@ -119,4 +119,4 @@ Then start a **new session**. Check: ask Claude *"Which skill would you use to t
 - Plugin lives in `plugins/d365-translate/`. Bump `version` in **both** `plugins/d365-translate/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` on every change, so users get the update.
 - Command template: `plugins/d365-translate/commands/translate.md`. Workflow: `skills/d365-translate/SKILL.md`. Scripts: `skills/d365-translate/scripts/`.
 - Team terminology: `skills/d365-translate/glossary.md` (change it through a pull request).
-- Test locally before pushing: `/plugin marketplace add C:\path\to\this\folder`, then `/plugin install d365-translate@linkdev-plugins`.
+- Test locally before pushing: `/plugin marketplace add C:\path\to\this\folder`, then `/plugin install d365-translate@abdullah-magdy-plugins`.

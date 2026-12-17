@@ -43,7 +43,7 @@ Inactive | غير نشط |
 Yes / No | نعم / لا |
 
 ## Do not translate
-Product and brand names, solution prefixes (e.g. linkdev_), schema names, codes, GUIDs, URLs, emails.
+Product and brand names, solution prefixes (e.g. abc_), schema names, codes, GUIDs, URLs, emails.
 
 ## Style
 - Arabic: Modern Standard Arabic, short noun phrases for labels (no "ال" stacking where unnatural), no trailing period on labels.
