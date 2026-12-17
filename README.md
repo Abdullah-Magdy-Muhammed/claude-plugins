@@ -106,6 +106,8 @@ Auto-approve: all
 
 Send just `/d365-translate:translate` with nothing after it, and Claude replies with an empty template to fill in.
 
+Each run uses roughly 25k–150k tokens depending on solution size. See [Token usage and how to save tokens](#token-usage-and-how-to-save-tokens).
+
 ## Step 6 – Claude does the rest
 
 1. **Export:** opens make.powerapps.com → your environment → Solutions → ⋮ → Translations → Export translations.
@@ -215,6 +217,39 @@ For the `Environment:` line you can write any of these:
 4. **Power Platform CLI:** `pac env list` lists every environment you can access, with its URL.
 
 The `crm` number depends on the region: `crm` (North America), `crm4` (Europe), `crm15` (UAE), and others. Use whatever your URL shows.
+
+### Token usage and how to save tokens
+
+The plugin itself is small. Most tokens go to **the labels being translated** and **the browser steps**. The numbers below are estimates: about 4 characters per token for English, and Arabic text uses more tokens per character.
+
+#### What costs tokens
+
+| When | What | Tokens (about) |
+|---|---|---|
+| **Every session**, even unused | Skill and command descriptions | ~150 |
+| **Each run** (fixed) | Workflow (`SKILL.md`) + glossary + template | ~4,500 |
+| **Each run** (fixed) | Browser: open Power Apps, find the solution, export, import, publish | ~15,000–30,000 |
+| **Per label** translated | Reading the label with its context + writing the translation | ~120 |
+
+#### Totals for one run
+
+| Solution size | Total, about |
+|---|---|
+| Small (50 labels) | ~25k–40k |
+| Medium (300 labels) | ~55k–70k |
+| Large (1,000 labels) | ~140k–155k |
+| Very large (3,000+ labels) | Done in chunks. Consider splitting by table (see tips) |
+
+#### Tips to use fewer tokens
+
+1. **Keep the default `Scope: new labels only`.** Labels that already have Arabic are skipped and cost nothing. Use `all labels` only when you really want everything re-translated.
+2. **For small fixes, use `Scope: only my words`.** Changing one word across the app touches only a handful of labels, so it's cheap.
+3. **Start a new session for each translation run.** Earlier work in a long session stays in the context and is paid for again on every message.
+4. **Already have the export zip? Give Claude the path** (for example `Use C:\Users\<you>\Downloads\CrmTranslations_X.zip`). The browser export is skipped, saving about 10k.
+5. **Split very large solutions by table** (`Scope: only tables: Work Order, Booking`), one run per group of tables, each in a new session.
+6. **Fill in the whole template.** When `Solution` and `Environment` are filled, Claude doesn't have to browse lists and ask you.
+7. **Put recurring words in a terms file or the glossary** instead of explaining them in chat each time.
+8. **Check your real usage** after a run: type `/usage`, or ask *"explain my usage"* for a breakdown.
 
 ### Common recipes
 
