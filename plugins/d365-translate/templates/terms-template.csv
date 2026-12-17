@@ -1,6 +1,7 @@
 ﻿English,Translation,Notes
 Case,طلب,Customer requests (client X)
 Work Order,أمر عمل,
+Work Orders,أوامر العمل,Plural
 Technician,فني,
 Booking,حجز,
 SLA,SLA,Keep acronym

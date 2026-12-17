@@ -10,7 +10,7 @@ Scripts are PowerShell (no Python needed) in `scripts/` next to this file. `<ski
 
 ## First run for a new user
 Check quickly, and tell the user what is missing instead of failing later:
-- Running in the Claude desktop app (Code tab) on Windows with the built-in browser tools (`mcp__Claude_Browser__*`). Without them, ask the user to export the translations zip by hand and give its path; steps 2-4 still work.
+- Running in the Claude desktop app (Code tab) on Windows with the built-in browser tools (`mcp__Claude_Browser__*`) and the PowerShell tool. If either is missing, switch to **Manual mode** (below) instead of refusing: say in one line that the automatic export/import needs the Code tab, then translate.
 - `powershell -NoProfile -Command "$PSVersionTable.PSVersion"` works (Windows PowerShell 5.1+).
 - The user has System Customizer or System Administrator in the target environment.
 - On first browser use they sign in to Microsoft themselves in the browser pane; it is remembered afterwards.
@@ -25,6 +25,8 @@ The goal is **one message from the user, then a finished, published translation*
 **Approvals.** Downloading the export, importing and publishing need the user's OK. If their message says `Auto-approve: all` (or lists `export` / `import` / `publish`, or plainly says "and import and publish it"), that IS the approval: do those steps without asking again. Otherwise collect every missing approval in ONE yes/no `AskUserQuestion` right before the first of those steps ("Export, translate, import and publish <solution> in <env>?"), and don't ask again for the others.
 
 **Words.** Merge, highest priority first: `My words` in the message → `Terms file` CSV (`English,Translation,Notes`; UTF-8) → `glossary.md` → your judgment. Accept `A = B`, `A -> B`, `A: B` or a pasted table. Whenever the user gives words, also correct labels that ALREADY have a translation containing those words (run extract twice: normal scope + `-Words <their English words>`, merge by id), so the app ends up consistent. Scope `only my words` = just the `-Words` run; `only tables: X, Y` = `-Entity`.
+
+**Check the words before starting** (no stop when they are clean). Problems to catch: the translation side contains a note or status text (e.g. "تم الترجمة" = "translated", "done", "OK", "?"), quotes, a trailing period, both languages mixed, or two different translations for the same English word. If any, list them in ONE `AskUserQuestion` with the cleaned value as the first option ("Use أمر عمل (Recommended)"), and continue with the answer. If a singular is given but labels use the plural (e.g. "Work Order" given, "Work Orders" labels exist), derive the plural yourself and mention it in the report.
 
 Scope reference: only empty cells (default), everything (`-All`), **only specific words** (`-Words`), **only specific tables** (`-Entity`).
 Language LCIDs: 1025 Arabic, 1036 French, 1031 German, 3082 Spanish, 1055 Turkish, 1065 Persian, 1056 Urdu. Source is the base language, usually 1033.
@@ -98,3 +100,10 @@ End with ONE short summary: a status line (Exported ✓ Translated N ✓ Importe
 - Import error "file is not valid": make sure the zip was produced by apply.ps1 from an unmodified export of the same solution and that it contains `[Content_Types].xml` and `CrmTranslations.xml` at the root.
 - Labels didn't change after import: publish all customizations, then hard-refresh the app (Ctrl+F5).
 - Import "timed out" in the browser: the job usually keeps running on the server. Check the importjobs URL above before retrying; import a trimmed (default) file, or split it (step 5.4).
+
+## Manual mode (no Code tab: claude.ai chat, mobile, no browser or PowerShell)
+Do the translation, let the user do the Power Apps parts. Never refuse outright.
+1. Tell the user in 3 short steps how to export: make.powerapps.com → Solutions → ⋮ → Translations → Export translations, then upload the zip (or `CrmTranslations.xml`).
+2. Once uploaded: if you can run code, parse the SpreadsheetML the same way the scripts do (sheets "Localized Labels" and "Display Strings", header row with the LCID columns, cells may use `ss:Index`), fill the target column, and return a zip with only the changed rows (keep `[Content_Types].xml`). If you cannot run code, return a table `Entity | Column | English | Arabic` the user can paste into the target column in Excel.
+3. Apply the same words, glossary and checks as the automatic flow.
+4. Finish with the import steps: Solutions → ⋮ → Translations → Import translations → Publish all customizations → set UI language to Arabic, Ctrl+F5.
