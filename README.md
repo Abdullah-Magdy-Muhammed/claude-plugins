@@ -54,6 +54,67 @@ That's it. Claude exports, translates, imports and publishes, then shows a summa
 
 Send just `/d365-translate:translate` with nothing after it, and Claude replies with an empty template to fill in.
 
+### Scope, Terms file and Auto-approve explained
+
+#### Scope: which labels get translated
+| Write | Claude translates |
+|---|---|
+| `new labels only` (default) | Only labels with **no Arabic yet**. Existing Arabic stays, except labels containing your words, which get corrected |
+| `all labels` | **Every** label, re-translated from scratch, even ones that already have Arabic |
+| `only my words` | Only labels containing the words under `My words`. Nothing else changes |
+| `only tables: Work Order, Booking` | Only labels from those tables |
+
+**Example:** your solution has 300 labels, 250 already in Arabic.
+- `new labels only` → translates the 50 missing ones.
+- `only my words` with `Case = طلب` → changes only labels with "Case", for example the 12 that contain it.
+
+#### Terms file: a saved word list
+`My words` is for a few words typed straight into the prompt. A **terms file** is the same thing kept in an Excel/CSV file, so you don't retype the words each time:
+
+| English | Translation | Notes |
+|---|---|---|
+| Case | طلب | Client A uses "request" |
+| Work Order | أمر عمل | |
+| Technician | فني | |
+
+Write its path in the prompt:
+```
+Terms file: C:\Users\<you>\Documents\client-a-terms.csv
+```
+Keep one file per client: `client-a-terms.csv` (Case = طلب), `client-b-terms.csv` (Case = حالة). Pick the right file for each project.
+To create one: copy [`terms-template.csv`](plugins/d365-translate/templates/terms-template.csv), fill it in Excel, and save it as **CSV UTF-8** (otherwise the Arabic is lost). If you only have 2–3 words, skip the file and use `My words`.
+
+#### Auto-approve: which steps run without asking you
+Normally Claude asks before steps that download or change things. This line gives permission up front:
+
+| Write | Claude asks you before… |
+|---|---|
+| `all` | Nothing. It runs from start to finish |
+| `export` | Importing and publishing, so you can check `review.csv` first |
+| `export, import` | Publishing |
+| *(empty)* | It asks **one** yes/no question before starting |
+
+The steps it covers:
+- **export**: downloading the translation file from Power Apps
+- **import**: uploading the Arabic into your environment
+- **publish**: making the changes live for users
+
+**Tip:** use `export` while you're testing, so you can review the Arabic first. Use `all` once you trust it.
+
+#### Full example
+```
+/d365-translate:translate
+Solution: Customer Service Core
+Environment: My Dev Environment
+Language: Arabic
+Scope: new labels only
+My words:
+- Case = طلب
+Terms file: C:\Users\<you>\Documents\client-a-terms.csv
+Auto-approve: all
+```
+This means: translate every label that has no Arabic yet, use your words and your client's word list, then import and publish without asking.
+
 ### Common recipes
 
 | I want to… | Template lines |
