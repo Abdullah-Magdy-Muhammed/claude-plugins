@@ -1,19 +1,41 @@
 # d365-translate
 
-Translate Dynamics 365 / Power Apps (Dataverse) solution labels with Claude.
+Translate a Dynamics 365 / Power Apps (Dataverse) solution with Claude: **one message in, published translation out.**
 
-**Flow:** make.powerapps.com → Solutions → ⋮ → Translations → Export translations → Claude fills the target-language column (default Arabic, 1025) using `glossary.md` → Import translations → Publish all customizations.
+```
+/d365-translate:translate
+Solution: Customer Service Core
+Environment: Link Development (default)
+Language: Arabic
+Scope: new labels only
+My words:
+- Case = طلب
+Terms file:
+Auto-approve: all
+```
 
-**Use:** ask Claude "translate solution X to Arabic", or run `/d365-translate:d365-translate`. Already have a `CrmTranslations_*.zip`? Give Claude its path and it skips the browser export.
+All template fields, recipes, install steps and troubleshooting are in the [repo README](../../README.md).
 
-**Outputs:** `CrmTranslations_<Solution>_<LCID>.zip` (ready to import) and `review.csv` for a native-speaker check.
+## What happens
+1. **Export:** Claude opens make.powerapps.com in the built-in browser → Solutions → ⋮ → Translations → Export translations.
+2. **Translate:** it finds the labels to translate (new ones, plus existing ones that contain your words) and translates them using your words → terms file → team glossary.
+3. **Import:** it builds a small import file holding only the changed rows (fast, no timeouts) → Import translations, checking the import job without waiting on the page.
+4. **Publish:** Publish all customizations, through the browser or `pac solution publish --async`.
+5. **Summary:** a status line, sample English → Arabic labels, and `review.csv` (opens in Excel) for a native-speaker check.
 
-**Requirements:** Windows PowerShell 5.1+ (built in), Claude desktop app for the browser steps, target language enabled in the environment, System Customizer role.
+Already have a `CrmTranslations_*.zip`? Tell Claude its path and step 1 is skipped.
+
+## Requirements
+Claude desktop app (Code tab) on Windows · Windows PowerShell 5.1+ (built in) · target language enabled in the environment · System Customizer role.
 
 **Not covered by the translation file:** canvas apps, JS web resources, email templates, Power Automate texts, Copilot / Power Pages content, data records.
 
 ## Files
-- `skills/d365-translate/SKILL.md`: the workflow Claude follows
-- `skills/d365-translate/glossary.md`: team terminology (edit via PR)
-- `skills/d365-translate/scripts/extract.ps1`: lists untranslated labels → `pending.json`
-- `skills/d365-translate/scripts/apply.ps1`: writes `translations.json` back → importable zip
+| File | Purpose |
+|---|---|
+| `commands/translate.md` | The `/d365-translate:translate` one-message template |
+| `templates/terms-template.csv` | Starter word list (English, Translation, Notes) – open in Excel, save as CSV UTF-8 |
+| `skills/d365-translate/SKILL.md` | The workflow Claude follows |
+| `skills/d365-translate/glossary.md` | Team terminology (edit via PR) |
+| `skills/d365-translate/scripts/extract.ps1` | Lists labels to translate (`-All`, `-Words`, `-Entity`) → `pending.json` |
+| `skills/d365-translate/scripts/apply.ps1` | Writes translations back → small importable zip (`-Full` for the whole file) |

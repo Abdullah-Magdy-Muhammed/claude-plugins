@@ -16,11 +16,20 @@ Check quickly, and tell the user what is missing instead of failing later:
 - On first browser use they sign in to Microsoft themselves in the browser pane; it is remembered afterwards.
 - Team terms live in `glossary.md`; if the user wants their own additions, suggest a PR to the plugin repo so everyone gets them.
 
-## 0. Ask up front (one message, only what is missing)
-- Environment and solution name (display name as shown in Solutions).
-- Target language LCID(s). Common: 1025 Arabic, 1036 French, 1031 German, 3082 Spanish, 1055 Turkish, 1065 Persian, 1056 Urdu. Source is the base language, usually 1033.
-- Scope: only empty cells (default), everything (`-All`), **only specific words** (`-Words`), or **only specific tables** (`-Entity`).
-- Any word the user dictates ("Case = طلب") is an **override**: it beats the glossary for this run. Priority: user's words in chat → glossary.md → your own judgment.
+## 0. Run with as few stops as possible
+The goal is **one message from the user, then a finished, published translation**. The request may arrive via the `/d365-translate:translate` template (fields: Solution, Environment, Language, Scope, My words, Terms file, Auto-approve) or as free text; read the same fields from either.
+
+**Fill gaps yourself before asking.** Environment: the one currently selected in make.powerapps.com if the user named none and only one fits. Solution: match the name loosely in the Solutions list (display or unique name). Language: Arabic (1025) unless stated. Scope: new labels only.
+**If something is still missing or ambiguous, ask ONCE with a single `AskUserQuestion` form** (all missing fields together, real choices you read from the page, e.g. the 4 most recently modified matching solutions). Never ask in free text, never ask field by field.
+
+**Approvals.** Downloading the export, importing and publishing need the user's OK. If their message says `Auto-approve: all` (or lists `export` / `import` / `publish`, or plainly says "and import and publish it"), that IS the approval: do those steps without asking again. Otherwise collect every missing approval in ONE yes/no `AskUserQuestion` right before the first of those steps ("Export, translate, import and publish <solution> in <env>?"), and don't ask again for the others.
+
+**Words.** Merge, highest priority first: `My words` in the message → `Terms file` CSV (`English,Translation,Notes`; UTF-8) → `glossary.md` → your judgment. Accept `A = B`, `A -> B`, `A: B` or a pasted table. Whenever the user gives words, also correct labels that ALREADY have a translation containing those words (run extract twice: normal scope + `-Words <their English words>`, merge by id), so the app ends up consistent. Scope `only my words` = just the `-Words` run; `only tables: X, Y` = `-Entity`.
+
+Scope reference: only empty cells (default), everything (`-All`), **only specific words** (`-Words`), **only specific tables** (`-Entity`).
+Language LCIDs: 1025 Arabic, 1036 French, 1031 German, 3082 Spanish, 1055 Turkish, 1065 Persian, 1056 Urdu. Source is the base language, usually 1033.
+
+Keep the user informed with one short line per stage (Exporting… / Translating 240 labels… / Importing… / Publishing…), not questions.
 
 The target language must be enabled in the environment (Power Platform admin center → Environment → Settings → Product → Languages). If the export has no column for the target LCID, stop and tell the user to enable it.
 
@@ -30,7 +39,7 @@ Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser sk
 1. `preview_start` url `https://make.powerapps.com`, switch environment via the top bar **Environment** picker if needed.
 2. Go to **Solutions** (`/environments/<envId>/solutions`). Use `find` with the solution name to get its row.
 3. Click the row's **⋮ (More actions)** button → hover **Translations** → **Export translations**. A confirm dialog may appear → **Export**.
-4. Exporting downloads a file: confirm with the user first (file `CrmTranslations_<Solution>_<version>.zip`, from their own environment). Export of big solutions takes a minute.
+4. Exporting downloads a file (`CrmTranslations_<Solution>_<version>.zip`, from their own environment): proceed if `export` was auto-approved, otherwise it is covered by the single approval question in step 0. Export of big solutions takes a minute; poll Downloads every ~10 s instead of waiting on the page.
 5. Find the file: newest `CrmTranslations_*.zip` in `%USERPROFILE%\Downloads`:
    `Get-ChildItem $env:USERPROFILE\Downloads\CrmTranslations_*.zip | Sort LastWriteTime -Desc | Select -First 3`
    If it isn't there, ask the user for the path. Copy it into the working folder as the input.
@@ -60,7 +69,7 @@ Read `glossary.md` (next to this file) and follow it strictly. Then go through `
 - If a source string is clearly a typo/test value (e.g. "asdf"), still translate sensibly or copy it, and list it in the report.
 For very large files (>1,500 items), use subagents per chunk only if the user agrees; give each the glossary and rules above, then merge the JSON.
 
-Then write `review.csv` (id, entity, column, source, translation) so a native speaker can review; tell the user it exists.
+Then write `review.csv` (UTF-8 with BOM so Excel shows Arabic; columns id, entity, column, source, old, new) for a native-speaker check. Do NOT stop for review when import is approved; just mention the file in the final report.
 
 ## 4. Apply
 ```powershell
@@ -70,7 +79,7 @@ By default the output keeps **only the rows translated in this run** (header row
 Check: `extract.ps1 -ZipPath <out> -Target 1025 -All` lists exactly the rows you translated, each with its new text.
 
 ## 5. Import and publish (changes the environment - confirm first)
-Ask the user before importing: "Import translations for <solution> into <environment> and publish all customizations?"
+Import only when approved (auto-approve or the single approval in step 0); never ask a second time.
 1. Solutions → row **⋮** → **Translations** → **Import translations**.
 2. In the dialog, upload the output zip with `mcp__Claude_Browser__file_upload` on the file input (find it with `find` "file" / read_page), then click **Import**.
 3. **Don't sit on the import page waiting** - that is what times out. After clicking Import, poll with short calls only (`computer` wait ≤10 s, then `find` "success" / "error" / "imported"), at most ~6 times. If the page is still busy or a tool call times out, **do not click Import again** (a second import queues behind the first). Instead check progress in a **new tab** (`tabs_create` + `navigate`) with this read-only URL, using the environment URL (make.powerapps.com → ⚙ → Session details → Instance url):
@@ -81,7 +90,7 @@ Ask the user before importing: "Import translations for <solution> into <environ
 6. Tell the user how to verify: switch their personal language (Settings → Personalization → Languages → User Interface Language) to the target language and open the app.
 
 ## Report back
-Counts (translated / skipped existing / left as-is and why), the output zip path, the review.csv path, and anything this file can't cover:
+End with ONE short summary: a status line (Exported ✓ Translated N ✓ Imported ✓ Published ✓), a table of up to 15 sample labels (English → Arabic, your words marked ★), counts (translated / corrected with user words / skipped existing / left as-is and why), clickable paths to review.csv and the output zip, and the 2-line how-to-check (⚙ → Personalization → Languages → Arabic → Ctrl+F5). Then anything this file can't cover:
 - Canvas apps (need a translation table + `Language()`), JS web resources (use RESX web resources), email templates, Power Automate texts, Copilot/Power Pages content, data records - offer to handle those separately.
 
 ## Troubleshooting
