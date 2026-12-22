@@ -4,7 +4,7 @@ Claude Code plugins for Dynamics 365 / Power Platform, by Abdullah Magdy.
 
 | Plugin | What it does |
 |---|---|
-| [`d365-translate`](plugins/d365-translate/README.md) | Translates a Dynamics 365 / Power Apps solution to Arabic (or any language). Pick the **environment**, the **solution**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
+| [`d365-translate`](plugins/d365-translate/README.md) | Translates a Dynamics 365 / Power Apps solution into any language installed in your environment (Arabic, French, …). Pick the **environment**, the **solution**, the **language**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
 
 ---
 
@@ -19,10 +19,12 @@ If Claude replies *"I can't run this workflow in this chat"*, you are in a regul
 
 ---
 
-## Step 1 – Turn on Arabic in the environment (one time per environment)
+## Step 1 – Turn on your language in the environment (one time per environment)
+
+Claude can translate only into languages installed in the environment. If yours is already there, skip this step.
 
 1. Go to **admin.powerplatform.microsoft.com** → **Manage → Environments** → choose your environment.
-2. **Settings → Product → Languages** → tick **Arabic (1025)** → **Apply**.
+2. **Settings → Product → Languages** → tick your language, for example **Arabic (1025)** → **Apply**.
 3. Wait 10–30 minutes while it installs. You need the **System Administrator** role.
 
 ## Step 2 – Install the plugin (one time)
@@ -55,7 +57,7 @@ If Claude replies *"I can't run this workflow in this chat"*, you are in a regul
 
 ## Step 4 – Prepare your words
 
-Tell Claude how specific words must be translated. Each line is **English = Arabic, and nothing else**:
+Tell Claude how specific words must be translated. Each line is **English = translation, and nothing else** (the examples here use Arabic):
 
 ```
 - Case = طلب
@@ -67,12 +69,12 @@ Tell Claude how specific words must be translated. Each line is **English = Arab
 |---|---|
 | `Work Order = أمر عمل` | `Work Order = تم الترجمة أمر عمل`. Everything after `=` goes into **every** label, notes included |
 | Add plurals as separate lines: `Work Orders = أوامر العمل` | Expect Claude to guess the plural you want |
-| Put notes in the terms file's **Notes** column | Put notes, quotes or a trailing `.` after the Arabic |
+| Put notes in the terms file's **Notes** column | Put notes, quotes or a trailing `.` after the translation |
 
 Where to put your words (highest priority first):
 1. **`My words`** in the prompt: a few words, this run only.
 2. **Terms file:** a CSV per client or project, reused every time ([how](#terms-file-a-saved-word-list)).
-3. **Team glossary** [`glossary.md`](plugins/d365-translate/skills/d365-translate/glossary.md): words for every project. Change it through a pull request.
+3. **Team glossary** [`glossary.md`](plugins/d365-translate/skills/d365-translate/glossary.md): Arabic words for every project. For another language add `glossary.<LCID>.md` next to it, for example `glossary.1036.md` for French. Change it through a pull request.
 
 Claude checks your words before it starts. If a translation looks like it contains a note (for example "تم الترجمة" = "translated"), it asks you to fix it first.
 
@@ -86,34 +88,35 @@ Send this with nothing after it:
 /d365-translate:translate
 ```
 
-Claude guides you through 4 steps, and you click the answers:
+Claude guides you through 5 steps, and you click the answers:
 
 | Step | You choose | What you see |
 |---|---|---|
-| **1 of 4** | **Environment** | The environments your account can access |
-| **2 of 4** | **Solution** | The solutions **inside that environment**, most recent first |
-| **3 of 4** | **Table names** | Every table in the solution, with a suggested name and plural. Accept it, type your own, or click **Skip** ([explained](#table-names-name-and-plural-for-each-table)) |
-| **4 of 4** | **How far to go** | The three run modes below |
+| **1 of 5** | **Environment** | The environments your account can access |
+| **2 of 5** | **Solution** | The solutions **inside that environment**, most recent first |
+| **3 of 5** | **Language** | The languages **installed in that environment**, with how many labels are already translated |
+| **4 of 5** | **Table names** | Every table in the solution, with a suggested name and plural. Accept it, type your own, or click **Skip** ([explained](#table-names-name-and-plural-for-each-table)) |
+| **5 of 5** | **How far to go** | The three run modes below |
 
 | Run mode | Export | Translate | Import | Publish | Choose it when |
 |---|:-:|:-:|:-:|:-:|---|
-| **Export only** | ✅ | ✅ | – | – | You want to review the Arabic first. Nothing changes in the environment |
+| **Export only** | ✅ | ✅ | – | – | You want to review the translation first. Nothing changes in the environment |
 | **Export + import** | ✅ | ✅ | ✅ | – | You want the labels loaded, and will publish later |
-| **Export + import + publish** | ✅ | ✅ | ✅ | ✅ | You want users to see the Arabic when it finishes |
+| **Export + import + publish** | ✅ | ✅ | ✅ | ✅ | You want users to see the translation when it finishes |
 
 If you stop early, Claude offers the next step at the end (*"Import now?"*, *"Publish now?"*) and continues from the same files.
 
 ### Option B: one message (no questions)
 
-Copy this, fill in the lines, and send it. Claude asks only about `Environment`, `Solution`, `Table names` or `Run mode` if you leave them empty:
+Copy this, fill in the lines, and send it. Claude asks only about `Environment`, `Solution`, `Language`, `Table names` or `Run mode` if you leave them empty:
 
 ```
 /d365-translate:translate
 Environment: My Dev Environment
 Solution: Customer Service Core
+Language: Arabic
 Table names: skip
 Run mode: Export + import + publish
-Language: Arabic
 Scope: new labels only
 My words:
 - Case = طلب
@@ -126,9 +129,9 @@ Terms file:
 |---|---|---|
 | `Environment` | Name from the environment picker, or its URL ([how to find it](#finding-your-environment-name-and-url)) | Claude shows you a list to pick from |
 | `Solution` | Name as shown in Power Apps → Solutions | Claude shows you the solutions in that environment |
+| `Language` | `Arabic`, `French`… or an LCID like `1025`. It must be installed in the environment | Claude shows you the installed languages to pick from |
 | `Table names` | One per line: `Work Order = أمر عمل / أوامر العمل`, or `skip` ([explained](#table-names-name-and-plural-for-each-table)) | Claude goes through every table, and you can skip any of them |
 | `Run mode` | `Export only` · `Export + import` · `Export + import + publish` ([explained](#run-mode-how-far-claude-goes)) | Claude asks you to pick one |
-| `Language` | `Arabic`, `French`… or an LCID like `1025` | Arabic |
 | `Scope` | `new labels only` · `all labels` · `only my words` · `only tables: Work Order, Booking` ([explained](#scope-which-labels-get-translated)) | `new labels only` |
 | `My words` | One per line: `English = Translation` (see Step 4) | Glossary + Claude's choice |
 | `Terms file` | Path to a CSV of words ([explained](#terms-file-a-saved-word-list)) | Not used |
@@ -156,8 +159,8 @@ Import and publish run only if your run mode includes them.
 
 ## Step 7 – Check the result in the app
 
-1. Open the app → **⚙ → Personalization Settings → Languages** → **User Interface Language = Arabic** → OK.
-2. Press **Ctrl+F5**. Your labels now show in Arabic, with right-to-left layout.
+1. Open the app → **⚙ → Personalization Settings → Languages** → **User Interface Language = your language** → OK.
+2. Press **Ctrl+F5**. Your labels now show in that language (Arabic also switches to right-to-left layout).
 3. Switch back to English the same way.
 
 ---
@@ -174,7 +177,7 @@ In a regular claude.ai chat, Claude can only translate, so you do the Power Apps
    - Case = طلب
    - Work Order = أمر عمل
    ```
-3. **Download** the translated file Claude gives back. If it can't create files there, it gives you a table to paste into the Arabic column in Excel.
+3. **Download** the translated file Claude gives back. If it can't create files there, it gives you a table to paste into that language's column in Excel.
 4. **Import:** Solutions → **⋮** → **Translations** → **Import translations** → choose the file → **Import**.
 5. **Publish:** open the solution → **Publish all customizations**.
 6. Check the result as in [Step 7](#step-7--check-the-result-in-the-app).
@@ -186,8 +189,8 @@ In a regular claude.ai chat, Claude can only translate, so you do the Power Apps
 ### Scope: which labels get translated
 | Write | Claude translates |
 |---|---|
-| `new labels only` (default) | Only labels with **no Arabic yet**. Existing Arabic stays, except labels containing your words, which get corrected |
-| `all labels` | **Every** label, re-translated from scratch, even ones that already have Arabic |
+| `new labels only` (default) | Only labels with **no translation yet** in the chosen language. Existing translations stay, except labels containing your words, which get corrected |
+| `all labels` | **Every** label, re-translated from scratch, even ones that already have a translation |
 | `only my words` | Only labels containing the words under `My words`. Nothing else changes |
 | `only tables: Work Order, Booking` | Only labels from those tables |
 
@@ -205,14 +208,14 @@ In a regular claude.ai chat, Claude can only translate, so you do the Power Apps
 | Work Orders | أوامر العمل | Plural |
 
 1. Copy [`terms-template.csv`](plugins/d365-translate/templates/terms-template.csv) and rename it, for example `client-a-terms.csv`.
-2. Fill it in Excel. **Translation** holds only the Arabic; anything else goes in **Notes**.
-3. Save as **CSV UTF-8**, otherwise the Arabic is lost.
+2. Fill it in Excel. **Translation** holds only the translation, in the language of this run; anything else goes in **Notes**.
+3. Save as **CSV UTF-8**, otherwise Arabic and accented letters are lost.
 4. Put its path in the prompt: `Terms file: C:\Users\<you>\Documents\client-a-terms.csv`
 
-Keep one file per client: `client-a-terms.csv` (Case = طلب), `client-b-terms.csv` (Case = حالة).
+Keep one file per client and language: `client-a-terms.csv` (Case = طلب), `client-b-terms.csv` (Case = حالة).
 
 ### Table names: name and plural for each table
-After you choose the solution, Claude lists **every table in it** and asks for its Arabic name and plural, four tables at a time:
+After you choose the language, Claude lists **every table in the solution** and asks for its name and plural in that language, four tables at a time:
 
 | You click | What happens |
 |---|---|
@@ -222,7 +225,7 @@ After you choose the solution, Claude lists **every table in it** and asks for i
 | **Skip all the rest** | Claude stops asking about the remaining tables |
 
 - The names you choose are also used wherever the table is mentioned in views, forms and messages, so the app stays consistent.
-- With more than 12 tables, Claude first asks whether to go through all of them, only those without Arabic, or none.
+- With more than 12 tables, Claude first asks whether to go through all of them, only those without a translation, or none.
 - Only tables whose names are in the solution's translation file can be listed. If one is missing, add the table to the solution with its metadata, then run again.
 
 ### Run mode: how far Claude goes
@@ -231,7 +234,7 @@ The run mode is also your permission: Claude does exactly those steps without as
 | Write | Claude does | You end up with |
 |---|---|---|
 | `Export only` | Gets the labels from Power Apps and translates them | The **translated** files: `review.csv` to check, and a zip ready to import |
-| `Export + import` | The same, then uploads the Arabic into your environment | Labels loaded, waiting to be published |
+| `Export + import` | The same, then uploads the translation into your environment | Labels loaded, waiting to be published |
 | `Export + import + publish` | Everything | Labels live for users |
 
 - **Publish** uses *Publish all customizations*, so it also publishes other unpublished changes in that environment. Check with your team first in a shared environment.
@@ -282,12 +285,12 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 
 #### Tips to use fewer tokens
 
-1. **Keep the default `Scope: new labels only`.** Labels that already have Arabic are skipped and cost nothing. Use `all labels` only when you really want everything re-translated.
+1. **Keep the default `Scope: new labels only`.** Labels that already have a translation are skipped and cost nothing. Use `all labels` only when you really want everything re-translated.
 2. **For small fixes, use `Scope: only my words`.** Changing one word across the app touches only a handful of labels, so it's cheap.
 3. **Start a new session for each translation run.** Earlier work in a long session stays in the context and is paid for again on every message.
 4. **Already have the export zip? Give Claude the path** (for example `Use C:\Users\<you>\Downloads\CrmTranslations_X.zip`). The browser export is skipped, saving about 10k.
 5. **Split very large solutions by table** (`Scope: only tables: Work Order, Booking`), one run per group of tables, each in a new session.
-6. **Fill in the whole template.** When `Environment`, `Solution` and `Run mode` are filled, Claude doesn't have to browse lists and ask you.
+6. **Fill in the whole template.** When `Environment`, `Solution`, `Language` and `Run mode` are filled, Claude doesn't have to browse lists and ask you.
 7. **Put recurring words in a terms file or the glossary** instead of explaining them in chat each time.
 8. **Check your real usage** after a run: type `/usage`, or ask *"explain my usage"* for a breakdown.
 
@@ -310,10 +313,10 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 | Plugin not found in a new session | Check `settings.json` (commas!), then restart the app |
 | A note like "تم الترجمة" shows up in labels | Fix that line in `My words` / terms file (Step 4) and run again with `Scope: only my words` |
 | Environment not in the list | You're signed in with an account that can't see it. Sign in with the right email in the browser pane |
-| "Sheet has no 1025 column" | Turn on Arabic in the environment (Step 1), then run again |
+| Your language isn't in the list, or "Sheet has no … column" | Turn it on in the environment (Step 1), then run again so Claude exports a new file |
 | Import seems stuck or timed out | Don't re-import. Claude checks the import job in a new tab; small files are used by default |
 | "Running scripts is disabled" | Company policy: ask IT |
-| Labels still in English | Your UI language: ⚙ → Personalization → Languages → Arabic, then Ctrl+F5 |
+| Labels still in English | Your UI language: ⚙ → Personalization → Languages → your language, then Ctrl+F5 |
 
 **Updates:** start a new session. If you still get the old version: `/plugin marketplace update abdullah-magdy-plugins`.
 

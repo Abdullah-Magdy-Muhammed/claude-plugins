@@ -40,7 +40,7 @@ foreach ($s in Get-LanguageSheets $doc $ns $Source $Target) {
         if ($tgt -and -not $All -and -not $Words) { $existing++; continue }
         $ctx = [ordered]@{}
         foreach ($h in $s.Header.Keys) {
-            if ($h -in @($Source, $Target) -or $h -match '^\d{4}$' -or $h -like 'Object ID*') { continue }
+            if ($h -in @($Source, $Target) -or $h -match '^\d{4,5}$' -or $h -like 'Object ID*') { continue }
             $v = Get-CellText $cells[$s.Header[$h]]
             if ($v) { $ctx[$h] = $v }
         }

@@ -1,6 +1,6 @@
 ---
 name: d365-translate
-description: Translate a Dynamics 365 / Power Apps (Dataverse) solution's labels into another language (e.g. Arabic 1025) end to end - export translations from make.powerapps.com in the built-in browser, translate the CrmTranslations.xml with Claude using the glossary, import the result and publish. Use when the user asks to translate, localize or add Arabic (or any language) to a Power Apps / Dynamics 365 / Dataverse solution, or hands over a CrmTranslations zip.
+description: Translate a Dynamics 365 / Power Apps (Dataverse) solution's labels into another language end to end, letting the user pick from the languages installed in the environment (Arabic, French, ...) - export translations from make.powerapps.com in the built-in browser, translate the CrmTranslations.xml with Claude using the glossary, import the result and publish. Use when the user asks to translate, localize or add Arabic (or any language) to a Power Apps / Dynamics 365 / Dataverse solution, or hands over a CrmTranslations zip.
 ---
 
 # Dynamics 365 / Power Apps solution translation
@@ -19,26 +19,34 @@ Check quickly, and tell the user what is missing instead of failing later:
 ## 0. Run with as few stops as possible
 The request may arrive via the `/d365-translate:translate` template (fields: Environment, Solution, Table names, Run mode, Language, Scope, My words, Terms file) or as free text; read the same fields from either. Whatever is filled in is never asked again; a complete request runs with no questions.
 
-**Guided start: always in this order, environment → solution → table names → run mode.** Solutions belong to an environment, so never ask for, search for or open a solution before the environment is settled. Skip every step the user already answered. Ask only with `AskUserQuestion` (clickable choices read from the page, never free text) and start each question with its step number, so the user sees where they are.
+**Guided start: always in this order, environment → solution → language → table names → run mode.** Solutions belong to an environment, so never ask for, search for or open a solution before the environment is settled. Skip every step the user already answered. Ask only with `AskUserQuestion` (clickable choices read from the page, never free text) and start each question with its step number, so the user sees where they are.
 
-- **Step 1 of 4: environment** (header `Environment`). Open make.powerapps.com, open the **Environment** picker and read the list. If the user named one, match it loosely by name, URL or ID. If they named none, **always ask, never assume the one currently selected**; only when the account can see exactly one environment, use it and say so. Show up to 4 choices with the currently selected one first; the description gives its type (Production / Sandbox / Developer / Default) when the page shows it. If there are more than 4, first list all names in a short message, and tell the user to choose **Other** and type a name for the rest.
-- **Step 2 of 4: solution** (header `Solution`). End the question text with "I'll read its labels right after this (nothing changes in the environment)." Switch to that environment first, then read its Solutions list. If the user named one, match it loosely (display or unique name). Otherwise, or if several match, show up to 4 unmanaged solutions, most recently modified first, with version and modified date in the description; **Other** is for typing another name. If the named solution isn't there, say it isn't in <environment> and show the choices from that environment.
-- **Step 3 of 4: table names.** As soon as the solution is settled, do section 1 (export) and list its tables, then ask for each table's name and plural as described in **Table names** below.
-- **Step 4 of 4: how far to go** (header `Run mode`). Ask as below. In this same form add a question for each of these the user left out, but only when the request was empty or nearly empty: `Scope` (new labels only (Recommended) / all labels / only my words) and `My words` (Use the glossary (Recommended) / I have a terms file; Other = type `Case = طلب`). Otherwise use the defaults silently: Arabic (1025), new labels only, glossary.
+- **Step 1 of 5: environment** (header `Environment`). Open make.powerapps.com, open the **Environment** picker and read the list. If the user named one, match it loosely by name, URL or ID. If they named none, **always ask, never assume the one currently selected**; only when the account can see exactly one environment, use it and say so. Show up to 4 choices with the currently selected one first; the description gives its type (Production / Sandbox / Developer / Default) when the page shows it. If there are more than 4, first list all names in a short message, and tell the user to choose **Other** and type a name for the rest.
+- **Step 2 of 5: solution** (header `Solution`). End the question text with "I'll read its labels right after this (nothing changes in the environment)." Switch to that environment first, then read its Solutions list. If the user named one, match it loosely (display or unique name). Otherwise, or if several match, show up to 4 unmanaged solutions, most recently modified first, with version and modified date in the description; **Other** is for typing another name. If the named solution isn't there, say it isn't in <environment> and show the choices from that environment.
+- **Step 3 of 5: language** (header `Language`). As soon as the solution is settled, do section 1 (export), then read the installed languages as described in **Language** below. Never assume Arabic.
+- **Step 4 of 5: table names.** List the solution's tables in the chosen language, then ask for each table's name and plural as described in **Table names** below.
+- **Step 5 of 5: how far to go** (header `Run mode`). Ask as below. In this same form add a question for each of these the user left out, but only when the request was empty or nearly empty: `Scope` (new labels only (Recommended) / all labels / only my words) and `My words` (Use the glossary (Recommended) / I have a terms file; Other = type `Case = طلب`). Otherwise use the defaults silently: new labels only, glossary. The language is never a silent default.
 
-**Table names (step 3).** Run `& "<skill>\scripts\tables.ps1" -ZipPath in.zip -Target 1025 -OutFile tables.json`. It lists every table with `name`, `plural`, `currentName`, `currentPlural` and their ids, tables with the most labels first. Cover **every** table in it, not just some; the user skips the ones they don't need.
+**Language (step 3).** Run `& "<skill>\scripts\languages.ps1" -ZipPath in.zip -OutFile languages.json`. The export has one column per language installed in the environment, so this list is exactly what can be a target; each entry has `lcid`, `name`, `nativeName`, `isBase`, `labels`, `translated`. Call the chosen target's LCID `<target>` and the `isBase` LCID `<base>`, and pass **both** to every script (`-Source <base> -Target <target>`).
+- Ask with one `AskUserQuestion`: "Step 3 of 5: Translate **<solution>** into which language?" One option per installed language except the base: label `Arabic (1025)` (plain language name, no region unless two entries share the language), description `<nativeName>: <translated> of <labels> labels already translated`. More than 4: list all in a short message first, show the 4 with the fewest translated labels, and tell the user to choose **Other** for the rest.
+- Only one installed target: still ask, with it as the first option and `Another language` as the second ("Not installed in this environment yet. I'll show you how to add it").
+- `Another language`, a language that isn't installed, or no target at all: say which languages are installed, and that a System Administrator adds one in Power Platform admin center → Environments → <environment> → Settings → Product → Languages (10-30 minutes). Offer the installed ones, or stop. After a language is added, export again: the old file has no column for it. Never enable a language yourself.
+- Language given in the message (name in any language, or LCID): match it to the list and don't ask. If only the region differs (French (Canada) asked, French (France) installed), ask.
+- One language per run. For a second one, reuse the same `in.zip` and start again from this step.
+
+**Table names (step 4).** Run `& "<skill>\scripts\tables.ps1" -ZipPath in.zip -Source <base> -Target <target> -OutFile tables.json`. It lists every table with `name`, `plural`, `currentName`, `currentPlural` and their ids, tables with the most labels first. Cover **every** table in it, not just some; the user skips the ones they don't need.
 - First say in one line how many tables there are and how to answer: "Pick a suggestion, click Skip, or choose Other and type your own as `singular / plural`."
-- One `AskUserQuestion` question per table, 4 tables per form, form after form until all are done or the user skips the rest. Header `Table 3/12`. Text: "Step 3 of 4: Arabic for **Work Order** (plural: **Work Orders**)?" Options:
+- One `AskUserQuestion` question per table, 4 tables per form, form after form until all are done or the user skips the rest. Header `Table 3/12`. Text: "Step 4 of 5: <language> for **Work Order** (plural: **Work Orders**)?" Options:
   1. The suggestion as `<singular> / <plural>`, from the user's words → terms file → glossary → your judgment. Description: `Suggested: singular / plural`. Leave this option out if it equals the current translation.
-  2. `Skip`: "Leave this table's name as it is", plus "now: <currentName> / <currentPlural>" or "now: no Arabic".
+  2. `Skip`: "Leave this table's name as it is", plus "now: <currentName> / <currentPlural>" or "now: no <language>".
   3. `Skip all the rest`: "Don't ask about the remaining tables". If chosen for any table in a form, still use that form's other answers, then stop asking.
-- More than 12 tables: first ask one question, "This solution has 30 tables. Which ones do you want to name?": `All of them` / `Only tables without Arabic` (leave out if none) / `Skip this step`.
+- More than 12 tables: first ask one question, "This solution has 30 tables. Which ones do you want to name?": `All of them` / `Only tables without <language>` (leave out if none) / `Skip this step`.
 - Typed answers: accept `/`, `,`, `|` or a new line between singular and plural. If only one form is given, derive the plural yourself and show it. Apply **Check the words before starting** to them too.
 - After the last form, show the chosen names once as a table (English, Singular, Plural), without a question.
 - **Using the answers:** write both names to `translations.json` under `nameId` and `pluralId`, exactly as given. Also treat each pair as `My words` with the highest priority, so the table is called the same in views, forms and messages (match the longest name first: "Inspection Template" before "Inspection"). A table the user skipped keeps its two name rows exactly as they are, even with scope `all labels`: remove its `nameId` and `pluralId` from what you translate. `Skip this step` or `Table names: skip` means no names were given: handle those rows by the normal scope.
 - `Table names:` lines in the message (`Work Order = أمر عمل / أوامر العمل`) answer those tables; ask only about the others. `Table names: skip` skips the step. No tables in the list (e.g. a solution with only choices or reports): say so in one line and go on.
 
-**Run mode question.** Text: "Step 4 of 4: How far should I go with <solution> in <environment>?" Exactly these options, in this order, each with its `preview`:
+**Run mode question.** Text: "Step 5 of 5: How far should I go with <solution> in <environment>?" Exactly these options, in this order, each with its `preview`:
 
 | Label | Description | Preview |
 |---|---|---|
@@ -61,11 +69,13 @@ Choosing the solution (or naming it in the message) covers only the export downl
 **Check the words before starting** (no stop when they are clean). Problems to catch: the translation side contains a note or status text (e.g. "تم الترجمة" = "translated", "done", "OK", "?"), quotes, a trailing period, both languages mixed, or two different translations for the same English word. If any, list them in ONE `AskUserQuestion` with the cleaned value as the first option ("Use أمر عمل (Recommended)"), and continue with the answer. If a singular is given but labels use the plural (e.g. "Work Order" given, "Work Orders" labels exist), derive the plural yourself and mention it in the report.
 
 Scope reference: only empty cells (default), everything (`-All`), **only specific words** (`-Words`), **only specific tables** (`-Entity`).
-Language LCIDs: 1025 Arabic, 1036 French, 1031 German, 3082 Spanish, 1055 Turkish, 1065 Persian, 1056 Urdu. Source is the base language, usually 1033.
+Source is always the environment's base language (`<base>`, usually 1033 English), target is the language chosen in step 3 (`<target>`).
+
+**Glossary and language.** The word pairs in `glossary.md` are **Arabic**: use them only when the target is Arabic. For another language use `glossary.<target>.md` next to it if it exists (e.g. `glossary.1036.md`), otherwise your judgment with the standard Microsoft Dynamics 365 terms of that language. "Do not translate" and the acronym rule in `glossary.md` apply to every language. If the given words or terms file are clearly in a different language than the target, ask before using them.
 
 Keep the user informed with one short line per stage, numbered by the steps in the chosen mode (e.g. for Export + import: `1/3 Exporting…`, `2/3 Translating 240 labels…`, `3/3 Importing…`), not questions.
 
-The target language must be enabled in the environment (Power Platform admin center → Environment → Settings → Product → Languages). If the export has no column for the target LCID, stop and tell the user to enable it.
+The scripts' examples below use `<base>` and `<target>`; always replace them with the LCIDs from step 3.
 
 ## 1. Export in the built-in browser
 Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser skill first). The user's Microsoft sign-in persists there; if a login.microsoftonline.com page appears, show the pane and ask the user to sign in, never type credentials.
@@ -82,20 +92,20 @@ Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser sk
 
 ## 2. Extract what needs translating
 ```powershell
-& "<skill>\scripts\extract.ps1" -ZipPath in.zip -Target 1025 -OutFile pending.json   # add -All to re-translate everything
+& "<skill>\scripts\extract.ps1" -ZipPath in.zip -Source <base> -Target <target> -OutFile pending.json   # add -All to re-translate everything
 ```
 `pending.json` = array of `{ id, context{Entity name, Object Column Name, ...}, source, current }`.
 
 **Specific words only** (e.g. "change every label that says Case to طلب", or "translate just Work Order and Booking"):
 ```powershell
-& "<skill>\scripts\extract.ps1" -ZipPath in.zip -Target 1025 -Words 'Case','Work Order' -OutFile pending.json
+& "<skill>\scripts\extract.ps1" -ZipPath in.zip -Source <base> -Target <target> -Words 'Case','Work Order' -OutFile pending.json
 ```
 Matches whole words, any case, inside longer labels too ("Case Priority Level"); includes labels that already have a translation, so they can be corrected. Rewrite each matched label so the dictated term is used and the rest reads naturally; show the user the list (source → old → new) before applying.
-**Table names:** `tables.ps1` (step 3 of the guided start) uses the same ids, so chosen names go straight into `translations.json`.
+**Table names:** `tables.ps1` (step 4 of the guided start) uses the same ids, so chosen names go straight into `translations.json`.
 **Specific tables only:** `-Entity 'Work Order','msdyn_workorder'` (value as it appears in the Entity name column; combine with `-Words` or `-All`).
 
 ## 3. Translate (Claude does this itself - no API key needed)
-Read `glossary.md` (next to this file) and follow it strictly. Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Rules:
+Read `glossary.md` (next to this file) and follow it strictly, for the target language only (see **Glossary and language** in step 0). Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Rules:
 - Use `context` to pick wording: `Entity name` tells the table/component; `Object Column Name` = `displayname`/`name` → short UI label (title-like, no trailing period); `description` → full sentence; Display Strings → UI messages.
 - Keep placeholders and tokens exactly: `{0}`, `{1}`, `%s`, `&amp;`, line breaks, leading/trailing spaces that matter.
 - Don't translate: product/brand names, schema names (`new_xxx`, prefixes like `abc_`), GUIDs, codes, emails, URLs. Leave a label as-is if it is one of those.
@@ -104,14 +114,14 @@ Read `glossary.md` (next to this file) and follow it strictly. Then go through `
 - If a source string is clearly a typo/test value (e.g. "asdf"), still translate sensibly or copy it, and list it in the report.
 For very large files (>1,500 items), use subagents per chunk only if the user agrees; give each the glossary and rules above, then merge the JSON.
 
-Then write `review.csv` (UTF-8 with BOM so Excel shows Arabic; columns id, entity, column, source, old, new) for a native-speaker check. Do NOT stop for review when the run mode includes import; just mention the file in the final report.
+Then write `review.csv` (UTF-8 with BOM so Excel shows Arabic and accented letters; columns id, entity, column, source, old, new) for a native-speaker check. Do NOT stop for review when the run mode includes import; just mention the file in the final report.
 
 ## 4. Apply
 ```powershell
-& "<skill>\scripts\apply.ps1" -ZipPath in.zip -Translations translations.json -Target 1025 -OutZip CrmTranslations_<Solution>_1025.zip
+& "<skill>\scripts\apply.ps1" -ZipPath in.zip -Translations translations.json -Source <base> -Target <target> -OutZip CrmTranslations_<Solution>_<target>.zip
 ```
 By default the output keeps **only the rows translated in this run** (header rows stay). Dataverse leaves every row not in the file unchanged, and the small file imports in seconds instead of timing out. Use `-Full` only if the user explicitly wants the complete file (e.g. to keep as a backup).
-Check: `extract.ps1 -ZipPath <out> -Target 1025 -All` lists exactly the rows you translated, each with its new text.
+Check: `extract.ps1 -ZipPath <out> -Source <base> -Target <target> -All` lists exactly the rows you translated, each with its new text.
 
 ## 5. Import and publish (changes the environment)
 Only the steps in the chosen run mode: `Export only` skips this whole section, `Export + import` stops after step 4. Never ask a second time. Before clicking Import, check that the **Environment** picker still shows the chosen environment; if not, switch back first.
@@ -125,11 +135,11 @@ Only the steps in the chosen run mode: `Export only` skips this whole section, `
 6. Tell the user how to verify: switch their personal language (Settings → Personalization → Languages → User Interface Language) to the target language and open the app.
 
 ## Report back
-End with ONE short summary: a status line (Exported ✓ Translated N ✓ Imported ✓ Published ✓; write `Not run` for steps outside the run mode, e.g. `Import: not run (Export only)`), the environment and solution, a table of up to 15 sample labels (English → Arabic, your words marked ★), the table names set in this run (and how many skipped tables still have no Arabic name), counts (translated / corrected with user words / skipped existing / left as-is and why), clickable paths to review.csv and the **translated** output zip (never present `in.zip`, the untranslated original, as a result), and, only if published, the 2-line how-to-check (⚙ → Personalization → Languages → Arabic → Ctrl+F5). End with the next-step question from step 0 when the mode stopped early. Before that question, mention anything this file can't cover:
+End with ONE short summary: a status line (Exported ✓ Translated N ✓ Imported ✓ Published ✓; write `Not run` for steps outside the run mode, e.g. `Import: not run (Export only)`), the environment and solution, a table of up to 15 sample labels (source → chosen language, your words marked ★), the table names set in this run (and how many skipped tables still have no name in that language), counts (translated / corrected with user words / skipped existing / left as-is and why), clickable paths to review.csv and the **translated** output zip (never present `in.zip`, the untranslated original, as a result), and, only if published, the 2-line how-to-check (⚙ → Personalization → Languages → <language> → Ctrl+F5). End with the next-step question from step 0 when the mode stopped early. Before that question, mention anything this file can't cover:
 - Canvas apps (need a translation table + `Language()`), JS web resources (use RESX web resources), email templates, Power Automate texts, Copilot/Power Pages content, data records - offer to handle those separately.
 
 ## Troubleshooting
-- "Sheet has no 1025 column": language not enabled, or export made before enabling it → enable, re-export.
+- "Sheet has no <target> column": language not enabled, or export made before enabling it → enable, re-export.
 - Import error "file is not valid": make sure the zip was produced by apply.ps1 from an unmodified export of the same solution and that it contains `[Content_Types].xml` and `CrmTranslations.xml` at the root.
 - Labels didn't change after import: publish all customizations, then hard-refresh the app (Ctrl+F5).
 - Import "timed out" in the browser: the job usually keeps running on the server. Check the importjobs URL above before retrying; import a trimmed (default) file, or split it (step 5.4).
@@ -137,6 +147,6 @@ End with ONE short summary: a status line (Exported ✓ Translated N ✓ Importe
 ## Manual mode (no Code tab: claude.ai chat, mobile, no browser or PowerShell)
 Do the translation, let the user do the Power Apps parts. Never refuse outright.
 1. Tell the user in 3 short steps how to export: make.powerapps.com → Solutions → ⋮ → Translations → Export translations, then upload the zip (or `CrmTranslations.xml`).
-2. Once uploaded: if you can run code, parse the SpreadsheetML the same way the scripts do (sheets "Localized Labels" and "Display Strings", header row with the LCID columns, cells may use `ss:Index`), fill the target column, and return a zip with only the changed rows (keep `[Content_Types].xml`). If you cannot run code, return a table `Entity | Column | English | Arabic` the user can paste into the target column in Excel.
+2. Once uploaded: if you can run code, parse the SpreadsheetML the same way the scripts do (sheets "Localized Labels" and "Display Strings", header row with the LCID columns, cells may use `ss:Index`), ask which of those languages to translate into (base language from the Information sheet), fill the target column, and return a zip with only the changed rows (keep `[Content_Types].xml`). If you cannot run code, return a table `Entity | Column | <base language> | <target language>` the user can paste into the target column in Excel.
 3. Apply the same words, glossary and checks as the automatic flow.
-4. Finish with the import steps: Solutions → ⋮ → Translations → Import translations → Publish all customizations → set UI language to Arabic, Ctrl+F5.
+4. Finish with the import steps: Solutions → ⋮ → Translations → Import translations → Publish all customizations → set UI language to the target language, Ctrl+F5.
