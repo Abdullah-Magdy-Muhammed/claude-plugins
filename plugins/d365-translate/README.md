@@ -1,22 +1,29 @@
 # d365-translate
 
-Translate a Dynamics 365 / Power Apps (Dataverse) solution with Claude: **one message in, published translation out.**
+Translate a Dynamics 365 / Power Apps (Dataverse) solution with Claude.
+
+**Guided:** send `/d365-translate:translate` with nothing after it and click through 4 steps: **environment → solution → table names → how far to go** (export only, export + import, or export + import + publish).
+
+**One message:** fill in the template, and Claude asks nothing you already answered:
 
 ```
 /d365-translate:translate
-Solution: Customer Service Core
 Environment: My Dev Environment
+Solution: Customer Service Core
+Table names: skip
+Run mode: Export + import + publish
 Language: Arabic
 Scope: new labels only
 My words:
 - Case = طلب
 Terms file:
-Auto-approve: all
 ```
 
 All template fields, recipes, install steps and troubleshooting are in the [repo README](../../README.md).
 
 ## What happens
+Steps 3 and 4 run only if your run mode includes them.
+
 1. **Export:** Claude opens make.powerapps.com in the built-in browser → Solutions → ⋮ → Translations → Export translations.
 2. **Translate:** it finds the labels to translate (new ones, plus existing ones that contain your words) and translates them using your words → terms file → team glossary.
 3. **Import:** it builds a small import file holding only the changed rows (fast, no timeouts) → Import translations, checking the import job without waiting on the page.
@@ -33,9 +40,10 @@ Claude desktop app (Code tab) on Windows · Windows PowerShell 5.1+ (built in) �
 ## Files
 | File | Purpose |
 |---|---|
-| `commands/translate.md` | The `/d365-translate:translate` one-message template |
+| `commands/translate.md` | The `/d365-translate:translate` command: guided start or one-message template |
 | `templates/terms-template.csv` | Starter word list (English, Translation, Notes) – open in Excel, save as CSV UTF-8 |
 | `skills/d365-translate/SKILL.md` | The workflow Claude follows |
 | `skills/d365-translate/glossary.md` | Team terminology (edit via PR) |
 | `skills/d365-translate/scripts/extract.ps1` | Lists labels to translate (`-All`, `-Words`, `-Entity`) → `pending.json` |
+| `skills/d365-translate/scripts/tables.ps1` | Lists every table with its name, plural and current translation → `tables.json` |
 | `skills/d365-translate/scripts/apply.ps1` | Writes translations back → small importable zip (`-Full` for the whole file) |

@@ -4,7 +4,7 @@ Claude Code plugins for Dynamics 365 / Power Platform, by Abdullah Magdy.
 
 | Plugin | What it does |
 |---|---|
-| [`d365-translate`](plugins/d365-translate/README.md) | Translates a Dynamics 365 / Power Apps solution to Arabic (or any language) **from one message**: export → translate with your words → import → publish. |
+| [`d365-translate`](plugins/d365-translate/README.md) | Translates a Dynamics 365 / Power Apps solution to Arabic (or any language). Pick the **environment**, the **solution**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
 
 ---
 
@@ -51,7 +51,7 @@ If Claude replies *"I can't run this workflow in this chat"*, you are in a regul
 2. Check the plugin loaded: ask *"Which skill would you use to translate a Power Apps solution?"* It should name **d365-translate**.
 3. The first time Claude opens Power Apps, **sign in with your Microsoft account** in the browser pane. It is remembered afterwards.
 
-**Which projects can Claude see?** The email you sign in with decides which environments appear (your organization's tenant). The `Environment:` line in your prompt decides which one Claude works on. If a client gave you a separate email, sign in with that account to see their environments.
+**Which projects can Claude see?** The email you sign in with decides which environments appear (your organization's tenant). You then pick the one to work on in the first question, or name it in the `Environment:` line. If a client gave you a separate email, sign in with that account to see their environments.
 
 ## Step 4 – Prepare your words
 
@@ -76,14 +76,43 @@ Where to put your words (highest priority first):
 
 Claude checks your words before it starts. If a translation looks like it contains a note (for example "تم الترجمة" = "translated"), it asks you to fix it first.
 
-## Step 5 – Send the prompt
+## Step 5 – Start the translation
 
-Copy this, fill in the lines, and send it:
+### Option A: guided (easiest)
+
+Send this with nothing after it:
 
 ```
 /d365-translate:translate
-Solution: Customer Service Core
+```
+
+Claude guides you through 4 steps, and you click the answers:
+
+| Step | You choose | What you see |
+|---|---|---|
+| **1 of 4** | **Environment** | The environments your account can access |
+| **2 of 4** | **Solution** | The solutions **inside that environment**, most recent first |
+| **3 of 4** | **Table names** | Every table in the solution, with a suggested name and plural. Accept it, type your own, or click **Skip** ([explained](#table-names-name-and-plural-for-each-table)) |
+| **4 of 4** | **How far to go** | The three run modes below |
+
+| Run mode | Export | Translate | Import | Publish | Choose it when |
+|---|:-:|:-:|:-:|:-:|---|
+| **Export only** | ✅ | ✅ | – | – | You want to review the Arabic first. Nothing changes in the environment |
+| **Export + import** | ✅ | ✅ | ✅ | – | You want the labels loaded, and will publish later |
+| **Export + import + publish** | ✅ | ✅ | ✅ | ✅ | You want users to see the Arabic when it finishes |
+
+If you stop early, Claude offers the next step at the end (*"Import now?"*, *"Publish now?"*) and continues from the same files.
+
+### Option B: one message (no questions)
+
+Copy this, fill in the lines, and send it. Claude asks only about `Environment`, `Solution`, `Table names` or `Run mode` if you leave them empty:
+
+```
+/d365-translate:translate
 Environment: My Dev Environment
+Solution: Customer Service Core
+Table names: skip
+Run mode: Export + import + publish
 Language: Arabic
 Scope: new labels only
 My words:
@@ -91,26 +120,26 @@ My words:
 - Work Order = أمر عمل
 - Work Orders = أوامر العمل
 Terms file:
-Auto-approve: all
 ```
 
 | Field | What to write | If you leave it empty |
 |---|---|---|
-| `Solution` | Name as shown in Power Apps → Solutions | Claude shows you a list to pick from |
-| `Environment` | Name from the environment picker, or its URL ([how to find it](#finding-your-environment-name-and-url)) | Uses the one last open in Claude's browser. **Always fill it if you have several projects** |
+| `Environment` | Name from the environment picker, or its URL ([how to find it](#finding-your-environment-name-and-url)) | Claude shows you a list to pick from |
+| `Solution` | Name as shown in Power Apps → Solutions | Claude shows you the solutions in that environment |
+| `Table names` | One per line: `Work Order = أمر عمل / أوامر العمل`, or `skip` ([explained](#table-names-name-and-plural-for-each-table)) | Claude goes through every table, and you can skip any of them |
+| `Run mode` | `Export only` · `Export + import` · `Export + import + publish` ([explained](#run-mode-how-far-claude-goes)) | Claude asks you to pick one |
 | `Language` | `Arabic`, `French`… or an LCID like `1025` | Arabic |
 | `Scope` | `new labels only` · `all labels` · `only my words` · `only tables: Work Order, Booking` ([explained](#scope-which-labels-get-translated)) | `new labels only` |
 | `My words` | One per line: `English = Translation` (see Step 4) | Glossary + Claude's choice |
 | `Terms file` | Path to a CSV of words ([explained](#terms-file-a-saved-word-list)) | Not used |
-| `Auto-approve` | `all`, or any of `export, import, publish` ([explained](#auto-approve-which-steps-run-without-asking-you)) | Claude asks **once**, with a yes/no button |
-
-Send just `/d365-translate:translate` with nothing after it, and Claude replies with an empty template to fill in.
 
 Each run uses roughly 25k–150k tokens depending on solution size. See [Token usage and how to save tokens](#token-usage-and-how-to-save-tokens).
 
 ## Step 6 – Claude does the rest
 
-1. **Export:** opens make.powerapps.com → your environment → Solutions → ⋮ → Translations → Export translations.
+Import and publish run only if your run mode includes them.
+
+1. **Export:** opens make.powerapps.com → your environment → Solutions → ⋮ → Translations → Export translations. Power Apps gives the labels only as a downloaded file, so Claude needs this untranslated original to work from. It moves the file out of your Downloads folder into the session's folder; you don't need to do anything with it.
 2. **Translate:** new labels, plus existing labels that contain your words, using your words → terms file → glossary.
 3. **Import:** builds a small file with only the changed rows (fast, no timeouts) → Import translations.
 4. **Publish:** Publish all customizations.
@@ -182,21 +211,32 @@ In a regular claude.ai chat, Claude can only translate, so you do the Power Apps
 
 Keep one file per client: `client-a-terms.csv` (Case = طلب), `client-b-terms.csv` (Case = حالة).
 
-### Auto-approve: which steps run without asking you
-Normally Claude asks before steps that download or change things. This line gives permission up front:
+### Table names: name and plural for each table
+After you choose the solution, Claude lists **every table in it** and asks for its Arabic name and plural, four tables at a time:
 
-| Write | Claude asks you before… |
+| You click | What happens |
 |---|---|
-| `all` | Nothing. It runs from start to finish |
-| `export` | Importing and publishing, so you can check `review.csv` first |
-| `export, import` | Publishing |
-| *(empty)* | It asks **one** yes/no question before starting |
+| **The suggestion** | Uses Claude's suggested name and plural |
+| **Other** | Type your own as `singular / plural`, for example `طلب / طلبات`. If you type only the singular, Claude works out the plural |
+| **Skip** | That table's name and plural stay exactly as they are now |
+| **Skip all the rest** | Claude stops asking about the remaining tables |
 
-- **export**: downloading the translation file from Power Apps
-- **import**: uploading the Arabic into your environment
-- **publish**: making the changes live for users
+- The names you choose are also used wherever the table is mentioned in views, forms and messages, so the app stays consistent.
+- With more than 12 tables, Claude first asks whether to go through all of them, only those without Arabic, or none.
+- Only tables whose names are in the solution's translation file can be listed. If one is missing, add the table to the solution with its metadata, then run again.
 
-**Tip:** use `export` while you're testing, so you can review the Arabic first. Use `all` once you trust it.
+### Run mode: how far Claude goes
+The run mode is also your permission: Claude does exactly those steps without asking again, and nothing beyond them.
+
+| Write | Claude does | You end up with |
+|---|---|---|
+| `Export only` | Gets the labels from Power Apps and translates them | The **translated** files: `review.csv` to check, and a zip ready to import |
+| `Export + import` | The same, then uploads the Arabic into your environment | Labels loaded, waiting to be published |
+| `Export + import + publish` | Everything | Labels live for users |
+
+- **Publish** uses *Publish all customizations*, so it also publishes other unpublished changes in that environment. Check with your team first in a shared environment.
+- **Tip:** use `Export only` the first time, or on Production. You can correct the `new` column in `review.csv`, then answer *"Import now?"*.
+- **Older prompts** with `Auto-approve:` still work: `all` = Export + import + publish, `export, import` = Export + import, `export` = Export only.
 
 ### Finding your environment name and URL
 
@@ -247,7 +287,7 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 3. **Start a new session for each translation run.** Earlier work in a long session stays in the context and is paid for again on every message.
 4. **Already have the export zip? Give Claude the path** (for example `Use C:\Users\<you>\Downloads\CrmTranslations_X.zip`). The browser export is skipped, saving about 10k.
 5. **Split very large solutions by table** (`Scope: only tables: Work Order, Booking`), one run per group of tables, each in a new session.
-6. **Fill in the whole template.** When `Solution` and `Environment` are filled, Claude doesn't have to browse lists and ask you.
+6. **Fill in the whole template.** When `Environment`, `Solution` and `Run mode` are filled, Claude doesn't have to browse lists and ask you.
 7. **Put recurring words in a terms file or the glossary** instead of explaining them in chat each time.
 8. **Check your real usage** after a run: type `/usage`, or ask *"explain my usage"* for a breakdown.
 
@@ -259,7 +299,8 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 | Re-translate the whole solution | `Scope: all labels` |
 | Only change one word everywhere | `Scope: only my words` + `My words: - Case = طلب` |
 | Only some tables | `Scope: only tables: Work Order, Booking` |
-| Review before importing | `Auto-approve: export` (Claude stops and asks before import) |
+| Review before importing | `Run mode: Export only` (Claude offers to import at the end) |
+| Load now, publish later | `Run mode: Export + import` |
 
 ### Troubleshooting
 

@@ -1,32 +1,40 @@
 ---
-description: Translate a Dynamics 365 / Power Apps solution end to end (export → translate → import → publish) from one filled-in template
-argument-hint: Solution, Environment, Language, Scope, My words, Terms file, Auto-approve
+description: Translate a Dynamics 365 / Power Apps solution. Send it empty for a 4-step guided start (environment → solution → table names → run mode), or with a filled-in template
+argument-hint: (empty = guided) or Environment, Solution, Table names, Run mode, Language, Scope, My words, Terms file
 ---
 
-Run the **d365-translate** skill (load it with the Skill tool first) for this request. The user filled in the template below; treat it as the complete brief.
+Run the **d365-translate** skill (load it with the Skill tool first) for this request. The user may have filled in the template below, partly or fully, or left it empty.
 
 <request>
 $ARGUMENTS
 </request>
 
 How to read it:
-- `Solution`, `Environment`: as shown in make.powerapps.com. Empty → find the choices yourself (environment picker, Solutions list) and ask with ONE `AskUserQuestion` form (up to 4 options each, most recently modified first), never a free-text question.
+- Order is always `Environment` → `Solution` → `Table names` → `Run mode`, whatever order the user wrote them in. Anything missing: ask with the guided start in SKILL.md section 0, one clickable step at a time, never a free-text question.
+- `Environment`: name, URL or ID. Empty → always ask (step 1 of 4); never assume the one currently open.
+- `Solution`: as shown in that environment's Solutions list. Empty → ask (step 2 of 4) with solutions from the chosen environment.
+- `Table names`: one `English = singular / plural` per line, or `skip`. Empty → go through every table in the solution (step 3 of 4), each with a Skip option.
+- `Run mode`: `Export only` | `Export + import` | `Export + import + publish`. This is the user's approval for exactly those steps; do them without asking again. Empty → ask (step 4 of 4).
 - `Language`: name or LCID (Arabic = 1025). Empty → Arabic.
 - `Scope`: `new labels only` (default) | `all labels` | `only my words` | `only tables: <names>`.
 - `My words`: one `English = Translation` per line, translation only (a note like "تم الترجمة" after `=` is a mistake: check words as SKILL.md says) (also accept `English -> Translation`, `English: Translation`, or a pasted 2-column table). These override glossary.md. With scope `new labels only`, ALSO fix already-translated labels that contain one of these words, so the whole app is consistent.
 - `Terms file`: path to a CSV (`English,Translation,Notes`) – merge it with `My words` (My words win on conflict).
-- `Auto-approve`: the listed steps (`export`, `import`, `publish`, or `all`) are approved by the user here, in this message – do them without asking again. Steps not listed: ask once, with a single yes/no `AskUserQuestion`.
+- `Auto-approve` (older templates): `all` = Export + import + publish, `export, import` = Export + import, `export` = Export only.
 
-If `$ARGUMENTS` is empty, show the user this template to copy, fill and send back, and stop:
+If `$ARGUMENTS` is empty, start the guided start right away at step 1 (environment). Do not reply with a template.
+
+Only if the user asks for the template, show this:
 
 ```
 /d365-translate:translate
-Solution: 
 Environment: 
+Solution: 
+Table names:
+- Work Order = أمر عمل / أوامر العمل
+Run mode: Export only
 Language: Arabic
 Scope: new labels only
 My words:
 - Case = طلب
 Terms file: 
-Auto-approve: all
 ```
