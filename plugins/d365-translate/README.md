@@ -24,13 +24,14 @@ All template fields, recipes, install steps and troubleshooting are in the [repo
 ## What happens
 **Language:** Claude reads the languages installed in your environment and lets you pick one.
 
-Steps 3 and 4 run only if your run mode includes them.
+Steps 4 and 5 run only if your run mode includes them.
 
 1. **Export:** Claude opens make.powerapps.com in the built-in browser → Solutions → ⋮ → Translations → Export translations.
-2. **Translate:** it finds the labels to translate (new ones, plus existing ones that contain your words) and translates them using your words → terms file → team glossary.
-3. **Import:** it builds a small import file holding only the changed rows (fast, no timeouts) → Import translations, checking the import job without waiting on the page.
-4. **Publish:** Publish all customizations, through the browser or `pac solution publish --async`.
-5. **Summary:** a status line, sample labels (source → chosen language), and `review.csv` (opens in Excel) for a native-speaker check.
+2. **Translate:** it finds the labels to translate (new ones, plus existing ones that contain your words) and translates them using your words → terms file → team glossary. Repeated texts are translated once.
+3. **Check:** empty translations, broken placeholders and texts too long to import stop the run until they're fixed. It also saves `undo.zip` with the previous texts.
+4. **Import:** it builds a small import file holding only the changed rows (fast, no timeouts) → Import translations, checking the import job without waiting on the page.
+5. **Publish:** Publish all customizations, through the browser or `pac solution publish --async`.
+6. **Summary:** a status line, sample labels (source → chosen language), and `review.csv` (opens in Excel) for a native-speaker check.
 
 Already have a `CrmTranslations_*.zip`? Tell Claude its path and step 1 is skipped.
 
@@ -47,6 +48,6 @@ Claude desktop app (Code tab) on Windows · Windows PowerShell 5.1+ (built in) �
 | `skills/d365-translate/SKILL.md` | The workflow Claude follows |
 | `skills/d365-translate/glossary.md` | Team terminology for Arabic (edit via PR). Other languages: add `glossary.<LCID>.md`, e.g. `glossary.1036.md` |
 | `skills/d365-translate/scripts/languages.ps1` | Lists the languages installed in the environment → `languages.json` |
-| `skills/d365-translate/scripts/extract.ps1` | Lists labels to translate (`-All`, `-Words`, `-Entity`) → `pending.json` |
+| `skills/d365-translate/scripts/extract.ps1` | Lists each different text to translate once (`-All`, `-Words`, `-PlusNew`, `-Entity`, `-ExcludeIds`) → `pending.json` |
 | `skills/d365-translate/scripts/tables.ps1` | Lists every table with its name, plural and current translation → `tables.json` |
-| `skills/d365-translate/scripts/apply.ps1` | Writes translations back → small importable zip (`-Full` for the whole file) |
+| `skills/d365-translate/scripts/apply.ps1` | Checks the translations, then writes the small import zip, `undo.zip` and `review.csv` (`-Full` for the whole file) |

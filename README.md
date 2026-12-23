@@ -144,9 +144,11 @@ Import and publish run only if your run mode includes them.
 
 1. **Export:** opens make.powerapps.com → your environment → Solutions → ⋮ → Translations → Export translations. Power Apps gives the labels only as a downloaded file, so Claude needs this untranslated original to work from. It moves the file out of your Downloads folder into the session's folder; you don't need to do anything with it.
 2. **Translate:** new labels, plus existing labels that contain your words, using your words → terms file → glossary.
-3. **Import:** builds a small file with only the changed rows (fast, no timeouts) → Import translations.
-4. **Publish:** Publish all customizations.
-5. **Summary:**
+   Repeated texts are translated once and copied to every label that uses them.
+3. **Check:** looks for empty translations, missing placeholders such as `{0}`, and texts too long to import. If it finds one, Claude fixes it before anything is imported ([explained](#automatic-check-and-undo)).
+4. **Import:** saves an undo file, builds a small file with only the changed rows (fast, no timeouts) → Import translations.
+5. **Publish:** Publish all customizations.
+6. **Summary:**
 
 > **Exported ✓ Translated 214 ✓ Imported ✓ Published ✓**
 >
@@ -241,6 +243,19 @@ The run mode is also your permission: Claude does exactly those steps without as
 - **Tip:** use `Export only` the first time, or on Production. You can correct the `new` column in `review.csv`, then answer *"Import now?"*.
 - **Older prompts** with `Auto-approve:` still work: `all` = Export + import + publish, `export, import` = Export + import, `export` = Export only.
 
+### Automatic check and undo
+**Check.** Before building the import file, the plugin checks every translation:
+
+| Found | What happens |
+|---|---|
+| Empty translation, a missing or changed placeholder (`{0}`), or more than 500 characters (the Dataverse import limit) | **Stops.** Claude fixes it and checks again |
+| Text still in English, a very long name, or the same text translated in different ways | Continues, and Claude fixes it or mentions it in the summary. Product names such as Bing Maps are fine |
+
+**Undo.** Each run also saves `undo.zip` in the session's folder, holding the previous text of the labels it changes. If you don't like the result, say *"undo this translation"* and Claude imports that file after you confirm. You can also import it yourself: Solutions → ⋮ → Translations → Import translations, then publish.
+
+- Labels that had **no translation before** keep the new one: undo restores old texts, it doesn't empty labels.
+- Keep `undo.zip` somewhere safe if you may need it later. It is deleted when you delete the session.
+
 ### Finding your environment name and URL
 
 For the `Environment:` line you can write any of these:
@@ -272,16 +287,18 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 | **Every session**, even unused | Skill and command descriptions | ~150 |
 | **Each run** (fixed) | Workflow (`SKILL.md`) + glossary + template | ~4,500 |
 | **Each run** (fixed) | Browser: open Power Apps, find the solution, export, import, publish | ~15,000–30,000 |
-| **Per label** translated | Reading the label with its context + writing the translation | ~120 |
+| **Per different text** translated | Reading the text with where it's used + writing the translation. Repeated texts are counted once | ~120 |
 
 #### Totals for one run
 
+Count **different texts**, not labels: a real Field Service solution with 1,280 labels has only 572 different texts.
+
 | Solution size | Total, about |
 |---|---|
-| Small (50 labels) | ~25k–40k |
-| Medium (300 labels) | ~55k–70k |
-| Large (1,000 labels) | ~140k–155k |
-| Very large (3,000+ labels) | Done in chunks. Consider splitting by table (see tips) |
+| Small (50 texts) | ~25k–40k |
+| Medium (300 texts) | ~55k–70k |
+| Large (1,000 texts) | ~140k–155k |
+| Very large (3,000+ texts) | Done in chunks. Consider splitting by table (see tips) |
 
 #### Tips to use fewer tokens
 
@@ -314,6 +331,7 @@ The plugin itself is small. Most tokens go to **the labels being translated** an
 | A note like "تم الترجمة" shows up in labels | Fix that line in `My words` / terms file (Step 4) and run again with `Scope: only my words` |
 | Environment not in the list | You're signed in with an account that can't see it. Sign in with the right email in the browser pane |
 | Your language isn't in the list, or "Sheet has no … column" | Turn it on in the environment (Step 1), then run again so Claude exports a new file |
+| I want the old translations back | Say *"undo this translation"*, or import `undo.zip` yourself ([explained](#automatic-check-and-undo)) |
 | Import seems stuck or timed out | Don't re-import. Claude checks the import job in a new tab; small files are used by default |
 | "Running scripts is disabled" | Company policy: ask IT |
 | Labels still in English | Your UI language: ⚙ → Personalization → Languages → your language, then Ctrl+F5 |

@@ -5,7 +5,7 @@ description: Translate a Dynamics 365 / Power Apps (Dataverse) solution's labels
 
 # Dynamics 365 / Power Apps solution translation
 
-Round trip: **Export translations → extract untranslated labels → Claude translates → apply → Import translations → Publish all**.
+Round trip: **Export translations → extract untranslated texts (each different text once) → Claude translates → apply (checks, builds the import file and an undo file) → Import translations → Publish all**.
 Scripts are PowerShell (no Python needed) in `scripts/` next to this file. `<skill>` below means this skill's base directory (shown as "Base directory for this skill" when it loads; inside the plugin it is `${CLAUDE_PLUGIN_ROOT}/skills/d365-translate`). Always run the scripts with the PowerShell tool (`& "<skill>\scripts\<name>.ps1" ...`), not by starting a new powershell.exe from Bash: the app's PowerShell tool is already allowed to run them. If it still says "running scripts is disabled" (a company group policy), stop and tell the user to ask IT; never change the execution policy yourself. Work in a fresh folder per run (the session's working folder), never inside Downloads.
 
 ## First run for a new user
@@ -32,7 +32,7 @@ The request may arrive via the `/d365-translate:translate` template (fields: Env
 - Only one installed target: still ask, with it as the first option and `Another language` as the second ("Not installed in this environment yet. I'll show you how to add it").
 - `Another language`, a language that isn't installed, or no target at all: say which languages are installed, and that a System Administrator adds one in Power Platform admin center → Environments → <environment> → Settings → Product → Languages (10-30 minutes). Offer the installed ones, or stop. After a language is added, export again: the old file has no column for it. Never enable a language yourself.
 - Language given in the message (name in any language, or LCID): match it to the list and don't ask. If only the region differs (French (Canada) asked, French (France) installed), ask.
-- One language per run. For a second one, reuse the same `in.zip` and start again from this step.
+- One language per run. For a second one, copy `in.zip` into a new folder and start again from this step there, so each language keeps its own `undo.zip`.
 
 **Table names (step 4).** Run `& "<skill>\scripts\tables.ps1" -ZipPath in.zip -Source <base> -Target <target> -OutFile tables.json`. It lists every table with `name`, `plural`, `currentName`, `currentPlural` and their ids, tables with the most labels first. Cover **every** table in it, not just some; the user skips the ones they don't need.
 - First say in one line how many tables there are and how to answer: "Pick a suggestion, click Skip, or choose Other and type your own as `singular / plural`."
@@ -43,7 +43,7 @@ The request may arrive via the `/d365-translate:translate` template (fields: Env
 - More than 12 tables: first ask one question, "This solution has 30 tables. Which ones do you want to name?": `All of them` / `Only tables without <language>` (leave out if none) / `Skip this step`.
 - Typed answers: accept `/`, `,`, `|` or a new line between singular and plural. If only one form is given, derive the plural yourself and show it. Apply **Check the words before starting** to them too.
 - After the last form, show the chosen names once as a table (English, Singular, Plural), without a question.
-- **Using the answers:** write both names to `translations.json` under `nameId` and `pluralId`, exactly as given. Also treat each pair as `My words` with the highest priority, so the table is called the same in views, forms and messages (match the longest name first: "Inspection Template" before "Inspection"). A table the user skipped keeps its two name rows exactly as they are, even with scope `all labels`: remove its `nameId` and `pluralId` from what you translate. `Skip this step` or `Table names: skip` means no names were given: handle those rows by the normal scope.
+- **Using the answers:** write both names to `translations.json` under `nameId` and `pluralId`, exactly as given. Also treat each pair as `My words` with the highest priority, so the table is called the same in views, forms and messages (match the longest name first: "Inspection Template" before "Inspection"). A table the user skipped keeps its two name rows exactly as they are, even with scope `all labels`: pass its `nameId` and `pluralId` to extract.ps1 as `-ExcludeIds`. `Skip this step` or `Table names: skip` means no names were given: handle those rows by the normal scope.
 - `Table names:` lines in the message (`Work Order = أمر عمل / أوامر العمل`) answer those tables; ask only about the others. `Table names: skip` skips the step. No tables in the list (e.g. a solution with only choices or reports): say so in one line and go on.
 
 **Run mode question.** Text: "Step 5 of 5: How far should I go with <solution> in <environment>?" Exactly these options, in this order, each with its `preview`:
@@ -62,9 +62,9 @@ Choosing the solution (or naming it in the message) covers only the export downl
 
 **Before starting, show one line:** `Environment: <env> → Solution: <solution> → Mode: <mode> → <language>, <scope>`. It is information, not a question.
 
-**Offer the next step at the end.** After `Export only`, finish the report, then ask with one `AskUserQuestion`: "Import now?" (Import / Import + publish / Not now). After `Export + import`: "Publish now?" (Publish / Not now). Continue from the files already made; never export or translate again. If the user edited `review.csv`, rebuild `translations.json` from its `new` column and run apply again before importing.
+**Offer the next step at the end.** After `Export only`, finish the report, then ask with one `AskUserQuestion`: "Import now?" (Import / Import + publish / Not now). After `Export + import`: "Publish now?" (Publish / Not now). Continue from the files already made; never export or translate again. If the user edited `review.csv`, run apply again with `-Translations review.csv` (no `-Groups`; it reads the `new` column) before importing.
 
-**Words.** Merge, highest priority first: `My words` in the message → `Terms file` CSV (`English,Translation,Notes`; UTF-8) → `glossary.md` → your judgment. Accept `A = B`, `A -> B`, `A: B` or a pasted table. Whenever the user gives words, also correct labels that ALREADY have a translation containing those words (run extract twice: normal scope + `-Words <their English words>`, merge by id), so the app ends up consistent. Scope `only my words` = just the `-Words` run; `only tables: X, Y` = `-Entity`.
+**Words.** Merge, highest priority first: `My words` in the message → `Terms file` CSV (`English,Translation,Notes`; UTF-8) → `glossary.md` → your judgment. Accept `A = B`, `A -> B`, `A: B` or a pasted table. Whenever the user gives words, also correct labels that ALREADY have a translation containing those words (one extract run: `-Words <their English words> -PlusNew`), so the app ends up consistent. Scope `only my words` = `-Words` without `-PlusNew`; `only tables: X, Y` = `-Entity`.
 
 **Check the words before starting** (no stop when they are clean). Problems to catch: the translation side contains a note or status text (e.g. "تم الترجمة" = "translated", "done", "OK", "?"), quotes, a trailing period, both languages mixed, or two different translations for the same English word. If any, list them in ONE `AskUserQuestion` with the cleaned value as the first option ("Use أمر عمل (Recommended)"), and continue with the answer. If a singular is given but labels use the plural (e.g. "Work Order" given, "Work Orders" labels exist), derive the plural yourself and mention it in the report.
 
@@ -94,34 +94,38 @@ Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser sk
 ```powershell
 & "<skill>\scripts\extract.ps1" -ZipPath in.zip -Source <base> -Target <target> -OutFile pending.json   # add -All to re-translate everything
 ```
-`pending.json` = array of `{ id, context{Entity name, Object Column Name, ...}, source, current }`.
+`pending.json` = one line per **different text**: `{ id, source, current, usedIn["<entity> / <column> x<count>", ...] }`. A text used by 40 labels is listed once. It also writes `pending.groups.json`, which tells apply.ps1 which labels share each text: pass that file on, never read or edit it. `current` is a list when the labels are translated in different ways today.
 
 **Specific words only** (e.g. "change every label that says Case to طلب", or "translate just Work Order and Booking"):
 ```powershell
 & "<skill>\scripts\extract.ps1" -ZipPath in.zip -Source <base> -Target <target> -Words 'Case','Work Order' -OutFile pending.json
 ```
-Matches whole words, any case, inside longer labels too ("Case Priority Level"); includes labels that already have a translation, so they can be corrected. Rewrite each matched label so the dictated term is used and the rest reads naturally; show the user the list (source → old → new) before applying.
+Matches whole words, any case, inside longer labels too ("Case Priority Level"); includes labels that already have a translation, so they can be corrected. Rewrite each matched label so the dictated term is used and the rest reads naturally; show the user the list (source → old → new) in the report.
+**New labels plus corrections:** add `-PlusNew` to `-Words`. **Leave labels alone:** `-ExcludeIds '<id>','<id>'` (table names the user skipped).
 **Table names:** `tables.ps1` (step 4 of the guided start) uses the same ids, so chosen names go straight into `translations.json`.
 **Specific tables only:** `-Entity 'Work Order','msdyn_workorder'` (value as it appears in the Entity name column; combine with `-Words` or `-All`).
 
 ## 3. Translate (Claude does this itself - no API key needed)
-Read `glossary.md` (next to this file) and follow it strictly, for the target language only (see **Glossary and language** in step 0). Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Rules:
-- Use `context` to pick wording: `Entity name` tells the table/component; `Object Column Name` = `displayname`/`name` → short UI label (title-like, no trailing period); `description` → full sentence; Display Strings → UI messages.
+Read `glossary.md` (next to this file) and follow it strictly, for the target language only (see **Glossary and language** in step 0). Then go through `pending.json` in chunks of ~150 items and write **one** `translations.json` object `{ "<id>": "<translation>", ... }` (UTF-8). Each translation goes to every label with that text. Rules:
+- **Same text, different meaning:** check `usedIn`. If one table needs another wording (e.g. "Open" as a status in one and a button in another), add an extra entry `"<id>@<entity>": "<translation>"`, entity as written in `usedIn`.
+- Use `usedIn` to pick wording: the part before `/` is the table/component; the part after it, `displayname`/`name` → short UI label (title-like, no trailing period); `description` → full sentence; Display Strings → UI messages.
 - Keep placeholders and tokens exactly: `{0}`, `{1}`, `%s`, `&amp;`, line breaks, leading/trailing spaces that matter.
 - Don't translate: product/brand names, schema names (`new_xxx`, prefixes like `abc_`), GUIDs, codes, emails, URLs. Leave a label as-is if it is one of those.
-- Keep labels about as short as the source (labels max 100 chars for displayname, Display Strings may be longer).
-- Same source text in the same context → same translation everywhere (consistency matters more than variety).
+- Keep labels about as short as the source. Dataverse refuses to import any text over 500 characters.
 - If a source string is clearly a typo/test value (e.g. "asdf"), still translate sensibly or copy it, and list it in the report.
 For very large files (>1,500 items), use subagents per chunk only if the user agrees; give each the glossary and rules above, then merge the JSON.
 
-Then write `review.csv` (UTF-8 with BOM so Excel shows Arabic and accented letters; columns id, entity, column, source, old, new) for a native-speaker check. Do NOT stop for review when the run mode includes import; just mention the file in the final report.
-
-## 4. Apply
+## 4. Check and apply
 ```powershell
-& "<skill>\scripts\apply.ps1" -ZipPath in.zip -Translations translations.json -Source <base> -Target <target> -OutZip CrmTranslations_<Solution>_<target>.zip
+& "<skill>\scripts\apply.ps1" -ZipPath in.zip -Translations translations.json -Groups pending.groups.json -Source <base> -Target <target> -OutZip CrmTranslations_<Solution>_<target>.zip
 ```
-By default the output keeps **only the rows translated in this run** (header rows stay). Dataverse leaves every row not in the file unchanged, and the small file imports in seconds instead of timing out. Use `-Full` only if the user explicitly wants the complete file (e.g. to keep as a backup).
-Check: `extract.ps1 -ZipPath <out> -Source <base> -Target <target> -All` lists exactly the rows you translated, each with its new text.
+It writes four files; don't create any of them yourself:
+- `check.json`: the automatic check. **ERROR** (empty translation, placeholder missing or changed, over 500 characters, unknown id) stops it and no zip is written: read `check.json`, fix `translations.json`, run again. Never import without a passed check. **Review** (same as the source, not in the target language, very long name, same text translated in different ways, texts not translated) doesn't stop it: fix what is really wrong, leave product names as they are, and put the rest in the report.
+- the import zip
+- `undo.zip`: the previous text of every label this run changes (not made when no label had a translation). See **Undo** below. Running apply again in the same folder replaces it, so **once a file was imported, never run apply in that folder again**: for more changes, start a new folder with a fresh export.
+- `review.csv`: every label with source, old and new text, for a native-speaker check in Excel. Do NOT stop for review when the run mode includes import; just mention the file in the final report.
+
+By default the import zip keeps **only the rows that change** (header rows stay). Dataverse leaves every row not in the file unchanged, and the small file imports in seconds instead of timing out. Use `-Full` only if the user explicitly wants the complete file (e.g. to keep as a backup).
 
 ## 5. Import and publish (changes the environment)
 Only the steps in the chosen run mode: `Export only` skips this whole section, `Export + import` stops after step 4. Never ask a second time. Before clicking Import, check that the **Environment** picker still shows the chosen environment; if not, switch back first.
@@ -130,12 +134,15 @@ Only the steps in the chosen run mode: `Export only` skips this whole section, `
 3. **Don't sit on the import page waiting** - that is what times out. After clicking Import, poll with short calls only (`computer` wait ≤10 s, then `find` "success" / "error" / "imported"), at most ~6 times. If the page is still busy or a tool call times out, **do not click Import again** (a second import queues behind the first). Instead check progress in a **new tab** (`tabs_create` + `navigate`) with this read-only URL, using the environment URL (make.powerapps.com → ⚙ → Session details → Instance url):
    `https://<org>.crm<N>.dynamics.com/api/data/v9.2/importjobs?$select=name,solutionname,progress,startedon,completedon&$orderby=createdon desc&$top=3`
    `progress` 100 with a `completedon` = done. Read it with `get_page_text`; re-check every ~30 s.
-4. If the import keeps timing out even with the trimmed file, split `translations.json` into parts of ~500 items, run apply.ps1 once per part, and import the parts one after another (each only after the previous finished).
+4. If the import keeps timing out even with the trimmed file, split `review.csv` into parts of ~500 rows (keep the header), run apply.ps1 once per part with `-Translations <part>.csv` and its own `-OutZip` and `-UndoZip`, and import the parts one after another (each only after the previous finished).
 5. Publish: open the solution → **Publish all customizations**, or with Power Platform CLI if installed (no browser wait): `pac solution publish --environment <environment url> --async`. Publishing can take minutes on big environments; poll the same way, never re-click.
 6. Tell the user how to verify: switch their personal language (Settings → Personalization → Languages → User Interface Language) to the target language and open the app.
 
+## Undo
+When the user asks to undo or restore a run: confirm once with `AskUserQuestion`, naming the environment, solution and number of labels (Undo + publish / Undo only / Cancel). Then import that run's `undo.zip` as in section 5, and publish if chosen. Tell the user two limits: labels that had no translation before keep the new one, and changes someone made to the same labels after the run are overwritten too.
+
 ## Report back
-End with ONE short summary: a status line (Exported ✓ Translated N ✓ Imported ✓ Published ✓; write `Not run` for steps outside the run mode, e.g. `Import: not run (Export only)`), the environment and solution, a table of up to 15 sample labels (source → chosen language, your words marked ★), the table names set in this run (and how many skipped tables still have no name in that language), counts (translated / corrected with user words / skipped existing / left as-is and why), clickable paths to review.csv and the **translated** output zip (never present `in.zip`, the untranslated original, as a result), and, only if published, the 2-line how-to-check (⚙ → Personalization → Languages → <language> → Ctrl+F5). End with the next-step question from step 0 when the mode stopped early. Before that question, mention anything this file can't cover:
+End with ONE short summary: a status line (Exported ✓ Translated N ✓ Imported ✓ Published ✓; write `Not run` for steps outside the run mode, e.g. `Import: not run (Export only)`), the environment and solution, a table of up to 15 sample labels (source → chosen language, your words marked ★), the table names set in this run (and how many skipped tables still have no name in that language), counts (translated / corrected with user words / skipped existing / left as-is and why), clickable paths to review.csv and the **translated** output zip (never present `in.zip`, the untranslated original, as a result), one line for `undo.zip` when an import ran ("To go back to the old texts, say: undo this translation"), anything left from the check worth a look, and, only if published, the 2-line how-to-check (⚙ → Personalization → Languages → <language> → Ctrl+F5). End with the next-step question from step 0 when the mode stopped early. Before that question, mention anything this file can't cover:
 - Canvas apps (need a translation table + `Language()`), JS web resources (use RESX web resources), email templates, Power Automate texts, Copilot/Power Pages content, data records - offer to handle those separately.
 
 ## Troubleshooting
