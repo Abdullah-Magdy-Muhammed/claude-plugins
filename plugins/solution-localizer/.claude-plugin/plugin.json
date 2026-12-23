@@ -1,7 +1,7 @@
 {
   "name": "solution-localizer",
   "displayName": "Solution Localizer",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "license": "MIT",
   "description": "Translate Dynamics 365 / Power Apps (Dataverse) solution labels into any language installed in the environment (Arabic, French, ...): export translations from make.powerapps.com, translate with Claude using a shared glossary, import and publish.",
   "author": {

@@ -84,8 +84,8 @@ Use the built-in browser (`mcp__Claude_Browser__*`; read the built-in-browser sk
 2. Only then go to **Solutions** (`/environments/<envId>/solutions`). Use `find` with the solution name to get its row.
 3. Click the row's **⋮ (More actions)** button → hover **Translations** → **Export translations**. A confirm dialog may appear → **Export**.
 4. Exporting downloads a file (`CrmTranslations_<Solution>_<version>.zip`, from their own environment): choosing the solution already covers this download, so **never ask the user about it**, and don't ask them to save or open it. It is the untranslated original, only a working input. Note the time just before clicking Export. Export of big solutions takes a minute; poll Downloads every ~10 s instead of waiting on the page.
-5. Find the file: newest `CrmTranslations_*.zip` in `%USERPROFILE%\Downloads`:
-   `Get-ChildItem $env:USERPROFILE\Downloads\CrmTranslations_*.zip | Sort LastWriteTime -Desc | Select -First 3`
+5. Find the file: newest `CrmTranslations_*.zip` in the user's Downloads folder:
+   `Get-ChildItem ~\Downloads\CrmTranslations_*.zip | Sort LastWriteTime -Desc | Select -First 3`
    Take only a file for this solution written after the time you noted. **Move** it (`Move-Item`) into the working folder as `in.zip`, so nothing untranslated stays in Downloads. Never move or delete older `CrmTranslations_*` files; those are the user's. If it isn't there after about 2 minutes, ask the user for the path. A zip the user supplied themselves is **copied**, not moved.
 
 (If the user already supplied a zip, skip to step 2.)
@@ -132,7 +132,7 @@ Only the steps in the chosen run mode: `Export only` skips this whole section, `
 1. Solutions → row **⋮** → **Translations** → **Import translations**.
 2. In the dialog, upload the output zip with `mcp__Claude_Browser__file_upload` on the file input (find it with `find` "file" / read_page), then click **Import**.
 3. **Don't sit on the import page waiting** - that is what times out. After clicking Import, poll with short calls only (`computer` wait ≤10 s, then `find` "success" / "error" / "imported"), at most ~6 times. If the page is still busy or a tool call times out, **do not click Import again** (a second import queues behind the first). Instead check progress in a **new tab** (`tabs_create` + `navigate`) with this read-only URL, using the environment URL (make.powerapps.com → ⚙ → Session details → Instance url):
-   `https://<org>.crm<N>.dynamics.com/api/data/v9.2/importjobs?$select=name,solutionname,progress,startedon,completedon&$orderby=createdon desc&$top=3`
+   `https://<org>.crm<N>.dynamics.com/api/data/v9.2/importjobs?%24select=name,solutionname,progress,startedon,completedon&%24orderby=createdon%20desc&%24top=3`
    `progress` 100 with a `completedon` = done. Read it with `get_page_text`; re-check every ~30 s.
 4. If the import keeps timing out even with the trimmed file, split `review.csv` into parts of ~500 rows (keep the header), run apply.ps1 once per part with `-Translations <part>.csv` and its own `-OutZip` and `-UndoZip`, and import the parts one after another (each only after the previous finished).
 5. Publish: open the solution → **Publish all customizations**, or with Power Platform CLI if installed (no browser wait): `pac solution publish --environment <environment url> --async`. Publishing can take minutes on big environments; poll the same way, never re-click.
