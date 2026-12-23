@@ -346,3 +346,7 @@ Count **different texts**, not labels: a real Field Service solution with 1,280 
 - Command template: `plugins/d365-translate/commands/translate.md`. Workflow: `skills/d365-translate/SKILL.md`. Scripts: `skills/d365-translate/scripts/`.
 - Team terminology: `skills/d365-translate/glossary.md` (change it through a pull request).
 - Test locally before pushing: `/plugin marketplace add C:\path\to\this\folder`, then `/plugin install d365-translate@abdullah-magdy-plugins`.
+
+## License
+
+[MIT](LICENSE) © 2026 Abdullah Magdy

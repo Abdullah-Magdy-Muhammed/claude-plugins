@@ -51,3 +51,7 @@ Claude desktop app (Code tab) on Windows · Windows PowerShell 5.1+ (built in) �
 | `skills/d365-translate/scripts/extract.ps1` | Lists each different text to translate once (`-All`, `-Words`, `-PlusNew`, `-Entity`, `-ExcludeIds`) → `pending.json` |
 | `skills/d365-translate/scripts/tables.ps1` | Lists every table with its name, plural and current translation → `tables.json` |
 | `skills/d365-translate/scripts/apply.ps1` | Checks the translations, then writes the small import zip, `undo.zip` and `review.csv` (`-Full` for the whole file) |
+
+## License
+
+[MIT](LICENSE) © 2026 Abdullah Magdy

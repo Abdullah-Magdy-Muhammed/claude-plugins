@@ -1,6 +1,7 @@
 {
   "name": "d365-translate",
-  "version": "1.6.0",
+  "version": "1.6.1",
+  "license": "MIT",
   "description": "Translate Dynamics 365 / Power Apps (Dataverse) solution labels into any language installed in the environment (Arabic, French, ...): export translations from make.powerapps.com, translate with Claude using a shared glossary, import and publish.",
   "author": {
     "name": "Abdullah Magdy",
