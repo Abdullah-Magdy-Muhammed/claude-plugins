@@ -9,10 +9,10 @@
   },
   "plugins": [
     {
-      "name": "d365-translate",
-      "source": "./plugins/d365-translate",
+      "name": "solution-localizer",
+      "source": "./plugins/solution-localizer",
       "description": "Translate Dynamics 365 / Power Apps solution labels into any language installed in the environment, end to end with Claude.",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "category": "productivity",
       "author": {
         "name": "Abdullah Magdy",
@@ -21,5 +21,8 @@
       "homepage": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins",
       "repository": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins"
     }
-  ]
+  ],
+  "renames": {
+    "d365-translate": "solution-localizer"
+  }
 }

@@ -1,13 +1,13 @@
-# d365-translate
+# Solution Localizer
 
 Translate a Dynamics 365 / Power Apps (Dataverse) solution with Claude.
 
-**Guided:** send `/d365-translate:translate` with nothing after it and click through 5 steps: **environment → solution → language → table names → how far to go** (export only, export + import, or export + import + publish).
+**Guided:** send `/solution-localizer:translate` with nothing after it and click through 5 steps: **environment → solution → language → table names → how far to go** (export only, export + import, or export + import + publish).
 
 **One message:** fill in the template, and Claude asks nothing you already answered:
 
 ```
-/d365-translate:translate
+/solution-localizer:translate
 Environment: My Dev Environment
 Solution: Customer Service Core
 Language: Arabic
@@ -43,14 +43,16 @@ Claude desktop app (Code tab) on Windows · Windows PowerShell 5.1+ (built in) �
 ## Files
 | File | Purpose |
 |---|---|
-| `commands/translate.md` | The `/d365-translate:translate` command: guided start or one-message template |
+| `commands/translate.md` | The `/solution-localizer:translate` command: guided start or one-message template |
 | `templates/terms-template.csv` | Starter word list (English, Translation, Notes) – open in Excel, save as CSV UTF-8 |
-| `skills/d365-translate/SKILL.md` | The workflow Claude follows |
-| `skills/d365-translate/glossary.md` | Team terminology for Arabic (edit via PR). Other languages: add `glossary.<LCID>.md`, e.g. `glossary.1036.md` |
-| `skills/d365-translate/scripts/languages.ps1` | Lists the languages installed in the environment → `languages.json` |
-| `skills/d365-translate/scripts/extract.ps1` | Lists each different text to translate once (`-All`, `-Words`, `-PlusNew`, `-Entity`, `-ExcludeIds`) → `pending.json` |
-| `skills/d365-translate/scripts/tables.ps1` | Lists every table with its name, plural and current translation → `tables.json` |
-| `skills/d365-translate/scripts/apply.ps1` | Checks the translations, then writes the small import zip, `undo.zip` and `review.csv` (`-Full` for the whole file) |
+| `skills/solution-localizer/SKILL.md` | The workflow Claude follows |
+| `skills/solution-localizer/glossary.md` | Team terminology for Arabic (edit via PR). Other languages: add `glossary.<LCID>.md`, e.g. `glossary.1036.md` |
+| `skills/solution-localizer/scripts/languages.ps1` | Lists the languages installed in the environment → `languages.json` |
+| `skills/solution-localizer/scripts/extract.ps1` | Lists each different text to translate once (`-All`, `-Words`, `-PlusNew`, `-Entity`, `-ExcludeIds`) → `pending.json` |
+| `skills/solution-localizer/scripts/tables.ps1` | Lists every table with its name, plural and current translation → `tables.json` |
+| `skills/solution-localizer/scripts/apply.ps1` | Checks the translations, then writes the small import zip, `undo.zip` and `review.csv` (`-Full` for the whole file) |
+
+Independent project, not made or endorsed by Microsoft. Dynamics 365, Power Apps and Dataverse are Microsoft products.
 
 ## License
 

@@ -4,7 +4,7 @@ Claude Code plugins for Dynamics 365 / Power Platform, by Abdullah Magdy.
 
 | Plugin | What it does |
 |---|---|
-| [`d365-translate`](plugins/d365-translate/README.md) | Translates a Dynamics 365 / Power Apps solution into any language installed in your environment (Arabic, French, …). Pick the **environment**, the **solution**, the **language**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
+| [`solution-localizer`](plugins/solution-localizer/README.md) | Translates a Dynamics 365 / Power Apps solution into any language installed in your environment (Arabic, French, …). Pick the **environment**, the **solution**, the **language**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
 
 ---
 
@@ -32,7 +32,7 @@ Claude can translate only into languages installed in the environment. If yours 
 **Option A – Claude CLI:**
 ```
 /plugin marketplace add Abdullah-Magdy-Muhammed/claude-plugins
-/plugin install d365-translate@abdullah-magdy-plugins
+/plugin install solution-localizer@abdullah-magdy-plugins
 ```
 
 **Option B – settings file** (for the desktop app). Open `%USERPROFILE%\.claude\settings.json` and add this inside the outer `{ }` (watch the commas):
@@ -43,14 +43,14 @@ Claude can translate only into languages installed in the environment. If yours 
   }
 },
 "enabledPlugins": {
-  "d365-translate@abdullah-magdy-plugins": true
+  "solution-localizer@abdullah-magdy-plugins": true
 }
 ```
 
 ## Step 3 – Open a Code session
 
 1. Claude desktop app → **Code** tab → **New session**. Plugins load only when a session starts.
-2. Check the plugin loaded: ask *"Which skill would you use to translate a Power Apps solution?"* It should name **d365-translate**.
+2. Check the plugin loaded: ask *"Which skill would you use to translate a Power Apps solution?"* It should name **solution-localizer**.
 3. The first time Claude opens Power Apps, **sign in with your Microsoft account** in the browser pane. It is remembered afterwards.
 
 **Which projects can Claude see?** The email you sign in with decides which environments appear (your organization's tenant). You then pick the one to work on in the first question, or name it in the `Environment:` line. If a client gave you a separate email, sign in with that account to see their environments.
@@ -74,7 +74,7 @@ Tell Claude how specific words must be translated. Each line is **English = tran
 Where to put your words (highest priority first):
 1. **`My words`** in the prompt: a few words, this run only.
 2. **Terms file:** a CSV per client or project, reused every time ([how](#terms-file-a-saved-word-list)).
-3. **Team glossary** [`glossary.md`](plugins/d365-translate/skills/d365-translate/glossary.md): Arabic words for every project. For another language add `glossary.<LCID>.md` next to it, for example `glossary.1036.md` for French. Change it through a pull request.
+3. **Team glossary** [`glossary.md`](plugins/solution-localizer/skills/solution-localizer/glossary.md): Arabic words for every project. For another language add `glossary.<LCID>.md` next to it, for example `glossary.1036.md` for French. Change it through a pull request.
 
 Claude checks your words before it starts. If a translation looks like it contains a note (for example "تم الترجمة" = "translated"), it asks you to fix it first.
 
@@ -85,7 +85,7 @@ Claude checks your words before it starts. If a translation looks like it contai
 Send this with nothing after it:
 
 ```
-/d365-translate:translate
+/solution-localizer:translate
 ```
 
 Claude guides you through 5 steps, and you click the answers:
@@ -111,7 +111,7 @@ If you stop early, Claude offers the next step at the end (*"Import now?"*, *"Pu
 Copy this, fill in the lines, and send it. Claude asks only about `Environment`, `Solution`, `Language`, `Table names` or `Run mode` if you leave them empty:
 
 ```
-/d365-translate:translate
+/solution-localizer:translate
 Environment: My Dev Environment
 Solution: Customer Service Core
 Language: Arabic
@@ -209,7 +209,7 @@ In a regular claude.ai chat, Claude can only translate, so you do the Power Apps
 | Work Order | أمر عمل | |
 | Work Orders | أوامر العمل | Plural |
 
-1. Copy [`terms-template.csv`](plugins/d365-translate/templates/terms-template.csv) and rename it, for example `client-a-terms.csv`.
+1. Copy [`terms-template.csv`](plugins/solution-localizer/templates/terms-template.csv) and rename it, for example `client-a-terms.csv`.
 2. Fill it in Excel. **Translation** holds only the translation, in the language of this run; anything else goes in **Notes**.
 3. Save as **CSV UTF-8**, otherwise Arabic and accented letters are lost.
 4. Put its path in the prompt: `Terms file: C:\Users\<you>\Documents\client-a-terms.csv`
@@ -336,16 +336,20 @@ Count **different texts**, not labels: a real Field Service solution with 1,280 
 | "Running scripts is disabled" | Company policy: ask IT |
 | Labels still in English | Your UI language: ⚙ → Personalization → Languages → your language, then Ctrl+F5 |
 
+**Renamed:** this plugin was called `d365-translate` before version 1.7.0. Existing installs move to the new name when they update; the command is now `/solution-localizer:translate`.
+
 **Updates:** start a new session. If you still get the old version: `/plugin marketplace update abdullah-magdy-plugins`.
 
 ---
 
 ## For maintainers
 
-- Plugin lives in `plugins/d365-translate/`. Bump `version` in **both** `plugins/d365-translate/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` on every change, so users get the update.
-- Command template: `plugins/d365-translate/commands/translate.md`. Workflow: `skills/d365-translate/SKILL.md`. Scripts: `skills/d365-translate/scripts/`.
-- Team terminology: `skills/d365-translate/glossary.md` (change it through a pull request).
-- Test locally before pushing: `/plugin marketplace add C:\path\to\this\folder`, then `/plugin install d365-translate@abdullah-magdy-plugins`.
+- Plugin lives in `plugins/solution-localizer/`. Bump `version` in **both** `plugins/solution-localizer/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` on every change, so users get the update.
+- Command template: `plugins/solution-localizer/commands/translate.md`. Workflow: `skills/solution-localizer/SKILL.md`. Scripts: `skills/solution-localizer/scripts/`.
+- Team terminology: `skills/solution-localizer/glossary.md` (change it through a pull request).
+- Test locally before pushing: `/plugin marketplace add C:\path\to\this\folder`, then `/plugin install solution-localizer@abdullah-magdy-plugins`.
+
+Independent project, not made or endorsed by Microsoft. Dynamics 365, Power Apps and Dataverse are Microsoft products.
 
 ## License
 

@@ -3,7 +3,7 @@ description: Translate a Dynamics 365 / Power Apps solution. Send it empty for a
 argument-hint: (empty = guided) or Environment, Solution, Language, Table names, Run mode, Scope, My words, Terms file
 ---
 
-Run the **d365-translate** skill (load it with the Skill tool first) for this request. The user may have filled in the template below, partly or fully, or left it empty.
+Run the **solution-localizer** skill (load it with the Skill tool first) for this request. The user may have filled in the template below, partly or fully, or left it empty.
 
 <request>
 $ARGUMENTS
@@ -26,7 +26,7 @@ If `$ARGUMENTS` is empty, start the guided start right away at step 1 (environme
 Only if the user asks for the template, show this:
 
 ```
-/d365-translate:translate
+/solution-localizer:translate
 Environment: 
 Solution: 
 Language: Arabic

@@ -1,12 +1,12 @@
 ---
-name: d365-translate
+name: solution-localizer
 description: Translate a Dynamics 365 / Power Apps (Dataverse) solution's labels into another language end to end, letting the user pick from the languages installed in the environment (Arabic, French, ...) - export translations from make.powerapps.com in the built-in browser, translate the CrmTranslations.xml with Claude using the glossary, import the result and publish. Use when the user asks to translate, localize or add Arabic (or any language) to a Power Apps / Dynamics 365 / Dataverse solution, or hands over a CrmTranslations zip.
 ---
 
 # Dynamics 365 / Power Apps solution translation
 
 Round trip: **Export translations → extract untranslated texts (each different text once) → Claude translates → apply (checks, builds the import file and an undo file) → Import translations → Publish all**.
-Scripts are PowerShell (no Python needed) in `scripts/` next to this file. `<skill>` below means this skill's base directory (shown as "Base directory for this skill" when it loads; inside the plugin it is `${CLAUDE_PLUGIN_ROOT}/skills/d365-translate`). Always run the scripts with the PowerShell tool (`& "<skill>\scripts\<name>.ps1" ...`), not by starting a new powershell.exe from Bash: the app's PowerShell tool is already allowed to run them. If it still says "running scripts is disabled" (a company group policy), stop and tell the user to ask IT; never change the execution policy yourself. Work in a fresh folder per run (the session's working folder), never inside Downloads.
+Scripts are PowerShell (no Python needed) in `scripts/` next to this file. `<skill>` below means this skill's base directory (shown as "Base directory for this skill" when it loads; inside the plugin it is `${CLAUDE_PLUGIN_ROOT}/skills/solution-localizer`). Always run the scripts with the PowerShell tool (`& "<skill>\scripts\<name>.ps1" ...`), not by starting a new powershell.exe from Bash: the app's PowerShell tool is already allowed to run them. If it still says "running scripts is disabled" (a company group policy), stop and tell the user to ask IT; never change the execution policy yourself. Work in a fresh folder per run (the session's working folder), never inside Downloads.
 
 ## First run for a new user
 Check quickly, and tell the user what is missing instead of failing later:
@@ -17,7 +17,7 @@ Check quickly, and tell the user what is missing instead of failing later:
 - Team terms live in `glossary.md`; if the user wants their own additions, suggest a PR to the plugin repo so everyone gets them.
 
 ## 0. Run with as few stops as possible
-The request may arrive via the `/d365-translate:translate` template (fields: Environment, Solution, Table names, Run mode, Language, Scope, My words, Terms file) or as free text; read the same fields from either. Whatever is filled in is never asked again; a complete request runs with no questions.
+The request may arrive via the `/solution-localizer:translate` template (fields: Environment, Solution, Table names, Run mode, Language, Scope, My words, Terms file) or as free text; read the same fields from either. Whatever is filled in is never asked again; a complete request runs with no questions.
 
 **Guided start: always in this order, environment → solution → language → table names → run mode.** Solutions belong to an environment, so never ask for, search for or open a solution before the environment is settled. Skip every step the user already answered. Ask only with `AskUserQuestion` (clickable choices read from the page, never free text) and start each question with its step number, so the user sees where they are.
 
