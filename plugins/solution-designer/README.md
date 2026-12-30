@@ -2,20 +2,47 @@
 
 Create, extend or review a Dynamics 365 / Power Platform technical design document with Claude, from a prototype, a BRD or an existing design.
 
-## Install
+**Quick start:** attach your files, send `/solution-designer:design` with nothing after it, and click the answers.
+
+[← All plugins](../../README.md)
+
+## Step 1 – Install the plugin (one time)
+
+**In the Claude app** (easiest):
+
+1. Open **Customize** in the left sidebar → **Plugins**.
+2. **Add → Add marketplace → Add from a repository**, and enter `Abdullah-Magdy-Muhammed/claude-plugins`.
+3. Open **Discover**, select **solution-designer**, and add it. You don't need solution-localizer.
+
+It is saved to your account, so it also appears in the **Code** tab when you sign in with the same account. On a Team or Enterprise plan, an owner may have to allow new marketplaces.
+
+**In a terminal** (Claude Code):
 
 ```
 /plugin marketplace add Abdullah-Magdy-Muhammed/claude-plugins
 /plugin install solution-designer@abdullah-magdy-plugins
 ```
 
-Then start a new session.
+## Step 2 – Prepare your files
 
-## Use
+You need at least one of the first three. Remove real personal data first.
 
-### Guided (easiest)
+| File | What Claude takes from it |
+|---|---|
+| **Prototype** | Screens, fields, labels, statuses and user journeys |
+| **Existing design** | Architecture, modules, security, naming and document format |
+| **BRD** | Business scope |
+| **Template** (optional) | Document format, when there is no existing design |
 
-Attach your files, send `/solution-designer:design` with nothing after it, and click the answers:
+## Step 3 – Start the design
+
+1. Start a **new** chat or session. Plugins load only when it starts.
+2. Attach your files, or in the **Code** tab open the folder that holds them.
+3. Type `/`, choose solution-designer's **design** command, and send it.
+
+### Option A: guided (easiest)
+
+Send the command with nothing after it and click the answers:
 
 | Step | You choose | What you see |
 |---|---|---|
@@ -31,7 +58,7 @@ After the analysis, Claude asks about the main design decisions the same way, th
 
 If your app has no clickable questions, Claude asks the same steps as short numbered lists.
 
-### One message
+### Option B: one message
 
 Fill in the template, and Claude asks nothing you already answered:
 
@@ -57,7 +84,7 @@ Exclude: Notifications
 | `Channels` | `Model-driven app`, `Field Service mobile`, `Custom mobile app`, `Portal` | Taken from the files, or Claude asks |
 | `Exclude` | Shared components to leave out, or `none` | `Notifications` |
 
-## What happens
+## Step 4 – Review, approve and get the document
 
 1. **Setup:** Claude works out what each file is for and guides you through up to 5 quick steps.
 2. **Analyse:** it reads each file once into a single design model.
@@ -73,6 +100,18 @@ Exclude: Notifications
 - Missing information is marked `[TBC]` with a proposed default, never guessed.
 
 The output is a draft: have a solution architect review it before it goes to a client.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The command isn't in the `/` menu | Check the plugin is on in **Customize → Plugins**, then start a new chat |
+| The questions are numbered lists, not buttons | That app has no clickable questions. Reply with the number |
+| "I can't read this file" | Save it as .docx, .pdf or .html and attach it again |
+| A large project takes long | Choose one module first, then add the next from the same analysis |
+| You still have an old version | See **Updates** below |
+
+**Updates:** **In the app:** Customize → Plugins → **Check for updates** on the marketplace. **In a terminal:** `/plugin marketplace update abdullah-magdy-plugins`. Then start a new chat or session.
 
 ## Files
 

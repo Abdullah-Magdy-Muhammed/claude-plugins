@@ -1,7 +1,7 @@
 {
   "name": "solution-designer",
   "displayName": "Solution Designer",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "MIT",
   "description": "Create, extend or review a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design: entities, fields, relationships, business process flows, business rules, plug-ins, SLAs and security.",
   "author": {

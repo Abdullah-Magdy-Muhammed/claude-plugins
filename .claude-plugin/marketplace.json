@@ -12,7 +12,7 @@
       "name": "solution-localizer",
       "source": "./plugins/solution-localizer",
       "description": "Translate Dynamics 365 / Power Apps solution labels into any language installed in the environment, end to end with Claude.",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "category": "productivity",
       "author": {
         "name": "Abdullah Magdy",
@@ -25,7 +25,7 @@
       "name": "solution-designer",
       "source": "./plugins/solution-designer",
       "description": "Create, extend or review a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design.",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "productivity",
       "author": {
         "name": "Abdullah Magdy",
