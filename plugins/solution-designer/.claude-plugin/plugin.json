@@ -1,0 +1,21 @@
+{
+  "name": "solution-designer",
+  "displayName": "Solution Designer",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Create, extend or review a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design: entities, fields, relationships, business process flows, business rules, plug-ins, SLAs and security.",
+  "author": {
+    "name": "Abdullah Magdy",
+    "url": "https://github.com/Abdullah-Magdy-Muhammed"
+  },
+  "keywords": [
+    "dynamics-365",
+    "power-platform",
+    "dataverse",
+    "technical-design",
+    "solution-architecture",
+    "documentation"
+  ],
+  "homepage": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins",
+  "repository": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins"
+}

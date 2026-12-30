@@ -20,6 +20,19 @@
       },
       "homepage": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins",
       "repository": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins"
+    },
+    {
+      "name": "solution-designer",
+      "source": "./plugins/solution-designer",
+      "description": "Create, extend or review a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "author": {
+        "name": "Abdullah Magdy",
+        "url": "https://github.com/Abdullah-Magdy-Muhammed"
+      },
+      "homepage": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins",
+      "repository": "https://github.com/Abdullah-Magdy-Muhammed/claude-plugins"
     }
   ],
   "renames": {

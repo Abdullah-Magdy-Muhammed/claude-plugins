@@ -5,6 +5,9 @@ Claude Code plugins for Dynamics 365 / Power Platform, by Abdullah Magdy.
 | Plugin | What it does |
 |---|---|
 | [`solution-localizer`](plugins/solution-localizer/README.md) | Translates a Dynamics 365 / Power Apps solution into any language installed in your environment (Arabic, French, …). Pick the **environment**, the **solution**, the **language**, the **table names** and **how far to go**; Claude exports, translates with your words, imports and publishes. |
+| [`solution-designer`](plugins/solution-designer/README.md) | Creates, extends or reviews a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design: entities, fields, BPF, business rules, plug-ins, SLA and security. |
+
+The steps below are for `solution-localizer`. For `solution-designer`, see [its README](plugins/solution-designer/README.md).
 
 ---
 
@@ -344,6 +347,7 @@ Count **different texts**, not labels: a real Field Service solution with 1,280 
 
 ## For maintainers
 
+- `solution-designer` lives in `plugins/solution-designer/`: command `commands/design.md`, workflow `skills/solution-designer/SKILL.md`, table formats `skills/solution-designer/specifications.md`. The same version rule applies.
 - Plugin lives in `plugins/solution-localizer/`. Bump `version` in **both** `plugins/solution-localizer/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` on every change, so users get the update.
 - Command template: `plugins/solution-localizer/commands/translate.md`. Workflow: `skills/solution-localizer/SKILL.md`. Scripts: `skills/solution-localizer/scripts/`.
 - Team terminology: `skills/solution-localizer/glossary.md` (change it through a pull request).
