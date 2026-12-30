@@ -25,7 +25,7 @@
       "name": "solution-designer",
       "source": "./plugins/solution-designer",
       "description": "Create, extend or review a Dynamics 365 / Power Platform technical design document from a prototype, BRD or existing design.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "productivity",
       "author": {
         "name": "Abdullah Magdy",
